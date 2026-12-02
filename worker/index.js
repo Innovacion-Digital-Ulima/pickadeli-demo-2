@@ -11,9 +11,22 @@ function sessionOf(request){
   return sessionPattern.test(key??"")?key:null;
 }
 
+function normalizePlanSelection(state,previousId){
+  const selected=state.plans.find(plan=>plan.id===state.selected);
+  if(selected?.versions.length)return state;
+  if(selected?.draft&&state.planning==null)state.planning=selected.id;
+  const previous=state.plans.find(plan=>plan.id===previousId&&plan.versions.length);
+  const latest=state.plans.reduce((recent,plan)=>{
+    const published=plan.versions.at(-1);
+    return published&&(!recent||published.publishedAt>recent.versions.at(-1).publishedAt)?plan:recent;
+  },null);
+  state.selected=(previous??latest)?.id??null;
+  return state;
+}
+
 async function readWorkspace(db,key) {
   const row=await db.prepare("SELECT revision, payload FROM warehouse_sessions WHERE session_key = ?").bind(key).first();
-  return row ? {revision:row.revision,state:JSON.parse(row.payload)} : {revision:0,state:freshState()};
+  return row ? {revision:row.revision,state:normalizePlanSelection(JSON.parse(row.payload))} : {revision:0,state:freshState()};
 }
 
 async function commitWorkspace(db,key,revision,state) {
@@ -42,17 +55,27 @@ function validateWorkspace({revision,state}) {
     for(const [index,version] of plan.versions.entries()){
       if(version.number!==index+1||!version.publishedAt||!version.decisions||typeof version.decisions!=="object")throw Error("Hay un plan publicado incompleto.");
       validateDraft(version);
+      if(version.reductions!==undefined&&!Array.isArray(version.reductions))throw Error("El registro de reducciones no es válido.");
+      const shortageDecisions=Object.entries(version.decisions).filter(([,decision])=>
+        decision?.action===rescheduleAction||decision?.action===acceptShortageAction);
+      if(shortageDecisions.length){
+        const rows=planRows(version);
+        for(const [key,decision] of shortageDecisions)validateShortageDecision(version,rows.find(row=>codeKey(row.code)===key),decision);
+      }
     }
   }
-  if(state.plans.length?!ids.has(state.selected):state.selected!==null)throw Error("Selecciona una orden válida.");
+  if((state.selected!==null&&!ids.has(state.selected))||(state.planning!=null&&!ids.has(state.planning)))throw Error("Selecciona una orden válida.");
 }
 
 function preserveConfirmedMovement(current,next){
   for(const oldPlan of current.plans){
     const revised=next.plans.find(plan=>plan.id===oldPlan.id);
     if(!revised||revised.versions.length<oldPlan.versions.length)throw Error("La actualización debe conservar los planes registrados.");
+    if(revised.versions.length>oldPlan.versions.length&&!canEditPlan(oldPlan.versions.at(-1)))throw Error("Esta recepción ya tiene operaciones registradas.");
     for(const [index,oldVersion] of oldPlan.versions.entries()){
       const target=revised.versions[index];
+      if(target.date!==oldVersion.date||JSON.stringify(target.lines)!==JSON.stringify(oldVersion.lines)||
+        JSON.stringify(target.reductions??[])!==JSON.stringify(oldVersion.reductions??[]))throw Error("Se conserva el plan publicado y su historial de reducciones.");
       if(JSON.stringify(target.events??[])!==JSON.stringify(oldVersion.events??[]))throw Error("Los movimientos de la estación se actualizan desde la recepción compartida.");
       const scannedBins=new Set((oldVersion.events??[]).map(event=>event.bin));
       const cameraCounts=version=>(version.binCounts??[]).filter(row=>scannedBins.has(row.bin));
@@ -62,19 +85,40 @@ function preserveConfirmedMovement(current,next){
   }
   for(const plan of next.plans){
     const previous=current.plans.find(item=>item.id===plan.id)?.versions.length??0;
-    if(plan.versions.slice(previous).some(version=>version.events?.length))throw Error("El plan debe empezar con la estación vacía.");
+    if(plan.versions.slice(previous).some(version=>version.events?.length||version.reductions?.length))throw Error("El plan comienza con la estación vacía y sin reducciones.");
   }
 }
 
-async function saveWorkspace(request,db,key){
-  const incoming=await bodyOf(request);
+async function workspaceChanged(db,key){
+  return json({error:"La recepción cambió en otra ventana. Se mostraron los datos más recientes.",current:await readWorkspace(db,key)},409);
+}
+
+async function saveWorkspace(request,db,key,{reset=false}={}){
+  const body=await bodyOf(request);
+  const incoming=reset?{revision:body?.revision,state:freshState()}:body;
   validateWorkspace(incoming);
   const current=await readWorkspace(db,key);
   if(current.revision===incoming.revision){
-    preserveConfirmedMovement(current.state,incoming.state);
+    if(!reset){
+      preserveConfirmedMovement(current.state,incoming.state);
+      normalizePlanSelection(incoming.state,current.state.selected);
+    }
     if(await commitWorkspace(db,key,incoming.revision,incoming.state))return json({revision:incoming.revision+1,state:incoming.state});
   }
-  return json({error:"La recepción cambió en otra ventana. Se mostraron los datos más recientes.",current:await readWorkspace(db,key)},409);
+  return workspaceChanged(db,key);
+}
+
+async function reducePlan(request,db,key){
+  const input=await bodyOf(request);
+  if(!Number.isSafeInteger(input?.revision)||input.revision<0)throw Error("El registro recibido no es válido.");
+  const current=await readWorkspace(db,key);
+  if(current.revision!==input.revision)return workspaceChanged(db,key);
+  const plan=current.state.plans.find(item=>item.id===input.planId);
+  const version=plan?.versions.at(-1);
+  if(!version||version.number!==input.number)throw Error("Selecciona el plan de producción vigente.");
+  recordReduction(version,input);
+  if(!await commitWorkspace(db,key,current.revision,current.state))return workspaceChanged(db,key);
+  return json({revision:current.revision+1,state:current.state});
 }
 
 async function stationMovement(request,db,key) {
@@ -130,6 +174,8 @@ export default {
         if(!session)return json({error:"Vuelve a abrir la página para iniciar el registro."},428);
         if(url.pathname==="/api/state"&&request.method==="GET")return json(await readWorkspace(env.DB,session));
         if(url.pathname==="/api/state"&&request.method==="PUT")return await saveWorkspace(request,env.DB,session);
+        if(url.pathname==="/api/reset"&&request.method==="POST")return await saveWorkspace(request,env.DB,session,{reset:true});
+        if(url.pathname==="/api/reductions"&&request.method==="POST")return await reducePlan(request,env.DB,session);
         if(url.pathname==="/api/movements"&&request.method==="POST")return await stationMovement(request,env.DB,session);
         return json({error:"Ruta no disponible."},404);
       }catch(error){

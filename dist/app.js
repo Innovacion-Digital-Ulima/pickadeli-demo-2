@@ -1,4 +1,4 @@
-import { availableActions, codeKey, currentDay, draftFromMatrix, draftFromVersion, freshState, hasBinCounts, normalize, pendingReadings, planRows, reportRows, saveBinCount, templateColumns, validateDraft } from "./model.js";
+import { acceptShortageAction, canEditPlan, codeKey, currentDay, decisionActions, draftFromMatrix, draftFromVersion, freshState, hasBinCounts, normalize, pendingReadings, planRows, quantityStep, reductionLimit, reportRows, rescheduleAction, saveBinCount, templateColumns, validateDraft, validateShortageDecision } from "./model.js";
 import { downloadWorkbook, readPlanFile } from "./spreadsheet.js";
 import { examplePlan } from "./catalog.js";
 import { sharedRequest } from "./sync.js";
@@ -13,7 +13,8 @@ const paths={
   calendar:'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16"/>',
   inbox:'<path d="m3 13 3-8h12l3 8v6H3zm0 0h5l2 3h4l2-3h5"/>',
   file:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
-  camera:'<rect x="3" y="6" width="14" height="12" rx="2"/><path d="m17 10 4-3v10l-4-3"/>'
+  camera:'<rect x="3" y="6" width="14" height="12" rx="2"/><path d="m17 10 4-3v10l-4-3"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/>'
 };
 const icon=name=>'<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+"</svg>";
 const html=text=>String(text??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
@@ -24,16 +25,22 @@ const moment=new Intl.DateTimeFormat("es-PE",{dateStyle:"short",timeStyle:"short
 const asDay=day=>displayDate.format(new Date(day+"T12:00:00Z"));
 const number=n=>values.format(n);
 const deltaText=n=>n===null?"—":n===0?"0":(n>0?"+":"−")+number(Math.abs(n));
+const needsReview=row=>!row.decision||row.decision.action===rescheduleAction;
+const canCloseReceipt=version=>hasBinCounts(version)||Boolean(version?.reductions?.length&&planRows(version).every(row=>row.planned===0));
 const owner="Encargado";
 const sections={receipt:"",planning:"plan",coordination:"coordinacion"};
 let state=freshState(), filter="all", query="", toastTimer;
 let section=Object.keys(sections).find(key=>sections[key]===new URL(location.href).searchParams.get("vista"))??"receipt";
-let focusedCode="", editingDecision=false;
+let focusedCode="", editingDecision=false, viewedPlan=null;
 const dialog=$("#dialog");
 
 let revision=null, confirmed=state, online=false, saving=false, refreshing=false;
 function acceptShared(data){
+  const before=current();
   revision=data.revision;confirmed=data.state;state=structuredClone(confirmed);online=true;
+  if(!state.plans.length)viewedPlan=null;
+  const after=current();
+  if(before.plan?.id!==after.plan?.id||before.version?.number!==after.version?.number||before.isDraft!==after.isDraft)clearTableContext();
 }
 async function refreshShared(){
   if(refreshing||saving||dialog.open||$("#decisionForm")?.contains(document.activeElement))return;
@@ -47,11 +54,11 @@ async function refreshShared(){
     else if(online||revision===null){online=false;render();}
   }finally{refreshing=false;}
 }
-async function saveState(){
+async function saveState(path="/api/state",{method="PUT",body={revision,state}}={}){
   if(saving)return false;
   saving=true;
   try{
-    const data=await sharedRequest("/api/state",{method:"PUT",body:JSON.stringify({revision,state})});
+    const data=await sharedRequest(path,{method,body:JSON.stringify(body)});
     acceptShared(data);
     return true;
   }catch(error){
@@ -62,16 +69,27 @@ async function saveState(){
   }finally{saving=false;}
 }
 function current(){
-  const plan=state.plans.find(p=>p.id===state.selected);
+  const planning=section==="planning";
+  const chosen=section==="receipt"?state.selected:viewedPlan??(planning?state.planning??state.selected:state.selected);
+  const visible=planning?state.plans:state.plans.filter(plan=>plan.versions.length>0);
+  const plan=visible.find(plan=>plan.id===chosen)??visible.find(plan=>plan.id===state.selected)??visible.at(-1);
   if(!plan)return {plan:null,version:null,isDraft:false};
-  if(plan.draft&&(section==="planning"||!plan.versions.length)){
+  const published=plan.versions.at(-1);
+  if(planning&&plan.draft&&canEditPlan(published)){
     return {plan,version:{...plan.draft,number:null,closedAt:null,decisions:{}},isDraft:true};
   }
-  return {plan,version:plan.versions.at(-1),isDraft:false};
+  return {plan,version:published,isDraft:false};
 }
 async function selectPlan(id){
-  if(saving||!online||!state.plans.some(plan=>plan.id===id))return;
-  state.selected=id; filter="all"; query=""; focusedCode=""; editingDecision=false;
+  const plan=state.plans.find(plan=>plan.id===id);
+  if(saving||!online||!plan)return;
+  if(section!=="receipt"){
+    changeSection(section,id);
+    return;
+  }
+  if(!plan.versions.length)return;
+  state.selected=id;
+  clearTableContext();
   await saveState();
   render();
 }
@@ -89,16 +107,23 @@ function stat(label,count,warn=false){
   return '<span class="metric'+(warn?' warn':'')+'"><strong>'+count+'</strong><span>'+label+'</span></span>';
 }
 function makeTag(label,tone=""){return '<span class="tag '+tone+'">'+html(label)+'</span>';}
-function changeSection(next){
-  if(next===section)return;
-  section=next;
-  history.replaceState(null,"",sections[next]?"/?vista="+sections[next]:"/");
+function clearTableContext(){
   query="";filter="all";focusedCode="";editingDecision=false;
+}
+function changeSection(next,planId=null){
+  if(next===section&&planId===viewedPlan)return;
+  section=next;
+  viewedPlan=planId;
+  history.replaceState(null,"",sections[next]?"/?vista="+sections[next]:"/");
+  clearTableContext();
   render();
 }
 function render(){
   const {plan,version,isDraft}=current();
   const isReceipt=section!=="planning",coordination=section==="coordination";
+  const reset=$("#resetDemo");
+  reset.hidden=!state.plans.length;
+  reset.disabled=!online;
   for(const button of document.querySelectorAll("[data-section]")){
     if(button.dataset.section===section)button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
@@ -109,21 +134,23 @@ function render(){
   $("#inspection").hidden=!isReceipt||!plan;
   $("#workArea").classList.toggle("one-pane",!isReceipt||!plan);
   if(!plan){
+    const hasDrafts=state.plans.length>0;
+    const nextStep=hasDrafts?action("Ir a Plan de producción","plan-page",{glyph:"calendar",tone:"lime"}):
+      action("Usar plan de ejemplo","load-example",{glyph:"plus",tone:"lime"})+action("Importar Excel","import",{glyph:"upload"});
     $("#pageActions").replaceChildren();
     $("#registerUtility").replaceChildren();
     $("#boardMeta").hidden=true;
-    $("#boardTitle").textContent=revision===null&&!online?"Conectando":"Sin plan de producción";
+    $("#boardTitle").textContent=revision===null&&!online?"Conectando":hasDrafts?"Sin plan publicado":"Sin plan de producción";
     $("#workspace").innerHTML='<div class="start-panel"><span class="start-icon">'+icon("file")+'</span>'+
-      '<p>'+(online?"Carga un plan para empezar.":"Esperando conexión.")+'</p>'+
-      (online?'<div class="start-actions">'+action("Usar plan de ejemplo","load-example",{glyph:"plus",tone:"lime"})+
-        action("Importar Excel","import",{glyph:"upload"})+'</div>':"")+'</div>';
+      '<p>'+(online?(hasDrafts?"Publica el plan para empezar la recepción y el seguimiento.":"Carga un plan para empezar."):"Esperando conexión.")+'</p>'+
+      (online?'<div class="start-actions">'+nextStep+'</div>':"")+'</div>';
     return;
   }
   const rows=planRows(version);
   const gaps=rows.filter(row=>row.delta!==null&&row.delta!==0);
-  const undecided=gaps.filter(row=>!row.decision).length;
+  const undecided=gaps.filter(needsReview).length;
   const canCount=isReceipt&&!coordination&&!isDraft&&!version.closedAt;
-  const latest=plan.versions.at(-1), canEdit=!latest||(!latest.closedAt&&!hasBinCounts(latest));
+  const canEdit=canEditPlan(plan.versions.at(-1));
   $("#pageActions").innerHTML=isReceipt
     ?action("Ver plan","plan-page",{glyph:"calendar"})+
       (version.closedAt?action("Exportar a Excel","report",{glyph:"download",tone:"solid"}):
@@ -131,21 +158,27 @@ function render(){
     :action("Importar Excel","import",{glyph:"upload",tone:"lime"});
   $("#overview").innerHTML=isReceipt&&version.closedAt
     ?stat("productos recibidos",rows.filter(row=>row.received>0).length)+stat("con diferencias",gaps.length)+stat("por resolver",undecided,undecided>0)
-    :stat("productos planificados",rows.length)+(canCount?stat("con conteo",rows.filter(row=>row.received!==null).length):"")+
+    :stat("productos planificados",rows.length)+(isReceipt?stat("con conteo",rows.filter(row=>row.received!==null).length):"")+
      (isReceipt&&pendingReadings(version)?stat("lecturas pendientes",pendingReadings(version),true):"");
-  const planControl=state.plans.length===1?'<strong class="plan-code">'+html(plan.code)+'</strong>':
-    '<select id="choosePlan" aria-label="Elegir plan">'+state.plans.map(p=>'<option value="'+html(p.id)+'"'+(p.id===plan.id?" selected":"")+'>'+html(p.code+" · "+(p.draft??p.versions.at(-1)).date)+'</option>').join("")+'</select>';
+  const choices=isReceipt?state.plans.filter(item=>item.versions.length>0):state.plans;
+  const planControl=choices.length===1?'<strong class="plan-code">'+html(plan.code)+'</strong>':
+    '<select id="choosePlan" aria-label="Elegir plan">'+choices.map(item=>{
+      const published=item.versions.at(-1);
+      const choice=!isReceipt&&canEditPlan(published)?item.draft??published:published;
+      return '<option value="'+html(item.id)+'"'+(item.id===plan.id?" selected":"")+'>'+html(item.code+" · "+choice.date)+'</option>';
+    }).join("")+'</select>';
   $("#planMeta").innerHTML=planControl+
     (isDraft?makeTag("Borrador"):version.closedAt?makeTag("Recepción cerrada","green"):makeTag("Recepción abierta","blue"))+
     (!online?makeTag("Sin conexión","warn"):"");
-  $("#boardTitle").textContent=coordination?"Diferencias y decisiones":isReceipt?"Productos recibidos":"Productos del plan";
-  $("#boardMeta").textContent=version.closedAt&&isReceipt?"Cierre registrado el "+moment.format(new Date(version.closedAt)):"";
+  $("#boardTitle").textContent=coordination?(version.closedAt?"Diferencias y decisiones":"Seguimiento de recepción"):isReceipt?"Recepción del plan":"Productos del plan";
+  $("#boardMeta").textContent=version.closedAt&&isReceipt?"Cierre registrado el "+moment.format(new Date(version.closedAt)):
+    !isReceipt&&plan.draft&&!isDraft?"La recepción ya tiene registros. Se muestra la última publicación.":"";
   $("#boardMeta").hidden=!$("#boardMeta").textContent;
   $("#registerUtility").innerHTML=isReceipt
     ?'<label class="find">'+icon("search")+'<input id="searchRows" type="search" aria-label="Buscar producto" placeholder="Buscar producto" value="'+html(query)+'"></label>'+
-      (canCount&&hasBinCounts(version)?action("Cerrar recepción","close-receipt",{glyph:"check",tone:"compact"}):"")
+      (canCount&&canCloseReceipt(version)?action("Cerrar recepción","close-receipt",{glyph:"check",tone:"compact"}):"")
     :(canEdit?action("Editar plan","edit",{glyph:"edit",tone:"compact"}):"")+
-      (isDraft?action("Publicar plan","publish",{glyph:"check",tone:"compact solid"}):"");
+      (isDraft&&canEdit?action("Publicar plan","publish",{glyph:"check",tone:"compact solid"}):"");
   const toolMarkup=isReceipt&&version.closedAt?('<div class="filters" role="group" aria-label="Filtrar productos">'+
     [["all","Todos"],["difference","Con diferencias"],["decision","Por resolver"]].map(([key,label])=>'<button class="filter" type="button" data-filter="'+key+'" aria-pressed="'+(key===filter)+'">'+label+'</button>').join("")+
     '</div>'):"";
@@ -162,23 +195,28 @@ function renderTable(){
   const visible=rows.filter(row=>{
     const mismatch=row.delta!==null&&row.delta!==0;
     return (!term||normalize(row.code+" "+row.name+" "+row.presentation).includes(term))&&
-      (filter==="all"||(mismatch&&(filter==="difference"||!row.decision)));
+      (filter==="all"||(mismatch&&(filter==="difference"||needsReview(row))));
   });
   const nextCode=visible.some(row=>row.code===focusedCode)?focusedCode:(
-    visible.find(row=>row.delta!==null&&row.delta!==0&&!row.decision)??visible[0]
+    visible.find(row=>row.delta!==null&&row.delta!==0&&needsReview(row))??visible[0]
   )?.code??"";
   if(nextCode!==focusedCode)editingDecision=false;
   focusedCode=nextCode;
-  const headers=isReceipt?["Producto","Planificado","Recibido","Diferencia"]:["Producto","Código","Unidad","Cantidad"];
+  const headers=isReceipt?["Producto","Planificado","Recibido","Diferencia"]:["Producto","Código","Unidad","Plan vigente"];
   const rowsMarkup=visible.map(row=>{
     const product='<strong>'+html(row.name)+'</strong><small>'+html(row.presentation+(isReceipt?" · "+row.unit:""))+'</small>';
-    if(!isReceipt)return '<tr><td><div class="row-product">'+product+'</div></td><td>'+html(row.code)+'</td><td>'+
-      html(row.unit)+'</td><td class="number">'+number(row.planned)+'</td></tr>';
+    const baseline=row.reduced?'<small class="plan-original">Original '+number(row.originalPlanned)+'</small>':"";
+    if(!isReceipt){
+      const reduction=!isDraft&&!version.closedAt&&reductionLimit(row)>0?
+        action("Reducir cantidad","reduce-plan",{tone:"compact",item:row.code,disabled:!online}):"";
+      return '<tr><td><div class="row-product">'+product+'</div></td><td>'+html(row.code)+'</td><td>'+
+        html(row.unit)+'</td><td class="number plan-quantity">'+number(row.planned)+baseline+reduction+'</td></tr>';
+    }
     const selected=row.code===focusedCode;
     const deltaClass=row.delta===null||row.delta===0?"subtle":row.delta>0?"delta positive":"delta negative";
     const decisionLabel=row.decision?'<span class="sr-only"> · Decisión registrada</span>':"";
     return '<tr data-product="'+html(row.code)+'"'+(selected?' class="selected"':"")+'><td><button type="button" class="row-product" data-action="inspect" data-item="'+html(row.code)+
-      '" aria-pressed="'+selected+'">'+product+decisionLabel+'</button></td><td class="number">'+number(row.planned)+'</td>'+
+      '" aria-pressed="'+selected+'">'+product+decisionLabel+'</button></td><td class="number">'+number(row.planned)+baseline+'</td>'+
       '<td class="number">'+(row.received===null?'<span class="subtle">—</span>':number(row.received))+'</td>'+
       '<td class="number"><span class="'+deltaClass+'">'+deltaText(row.delta)+'</span></td></tr>';
   }).join("");
@@ -188,7 +226,7 @@ function renderTable(){
       +label+'</th>').join("")+'</tr></thead>'+
     '<tbody>'+(rowsMarkup||'<tr><td colspan="'+headers.length+'" class="empty">No hay productos con esos filtros.</td></tr>')+'</tbody></table></div>'+
     '<div class="table-foot"><span>'+(visible.length===rows.length?rows.length:visible.length+' de '+rows.length)+' productos</span>'+
-    (isReceipt&&!version.closedAt?'<span>'+(isDraft?"Publica el plan para habilitar el conteo.":"Las diferencias se calculan al cerrar la recepción.")+'</span>':"")+'</div>';
+    (isReceipt&&!version.closedAt?'<span>Las diferencias se calculan al cerrar la recepción.</span>':"")+'</div>';
   if(isReceipt)renderInspection(rows.find(row=>row.code===focusedCode));
 }
 
@@ -217,7 +255,7 @@ function productInputs(row){
 function planEditor(existing){
   if(!existing)return;
   const latest=existing.versions.at(-1);
-  if(latest?.closedAt||hasBinCounts(latest))return;
+  if(!canEditPlan(latest))return;
   const working=existing.draft??draftFromVersion(latest);
   open("Editar plan de producción",
     '<form id="planEditor"><div class="field-grid">'+textField("Fecha de producción","date",working.date,'type="date" required')+
@@ -250,10 +288,11 @@ async function saveDraft(draft,order,existing=null){
   const plan=existing??{id:crypto.randomUUID(),code:order,versions:[]};
   plan.draft=draft;
   if(!existing)state.plans.push(plan);
-  state.selected=plan.id; section="planning";filter="all";query="";focusedCode="";editingDecision=false;
+  state.planning=plan.id;
   const saved=await saveState();
-  dialog.close();render();
-  if(saved)toast("Borrador guardado.");
+  dialog.close();
+  if(saved){changeSection("planning",plan.id);toast("Borrador guardado.");}
+  render();
 }
 function importDialog(){
   open("Importar plan de producción",
@@ -291,14 +330,39 @@ function publish(){
 }
 async function confirmPublish(){
   const {plan,isDraft}=current();
-  if(!isDraft||saving)return;
+  if(!isDraft||saving||!canEditPlan(plan.versions.at(-1)))return;
   validateDraft(plan.draft);
   plan.versions.push({...plan.draft,number:plan.versions.length+1,publishedAt:new Date().toISOString(),closedAt:null,binCounts:[],decisions:{}});
   plan.draft=null;
-  section="receipt";filter="all";query="";focusedCode="";editingDecision=false;
+  state.selected=plan.id;
+  state.planning=plan.id;
   const saved=await saveState();
-  dialog.close();render();
-  if(saved)toast("Plan publicado.");
+  dialog.close();
+  if(saved){changeSection("receipt");toast("Plan publicado para Recepción y Coordinación.");}
+  else render();
+}
+function reductionDialog(code){
+  const {plan,version,isDraft}=current();
+  if(!online||!version||isDraft||version.closedAt)return;
+  const row=planRows(version).find(item=>item.code===code);
+  if(!row||!reductionLimit(row))return;
+  const limit=reductionLimit(row), step=quantityStep(row.unit);
+  open("Reducir cantidad",'<form id="reductionForm"><p class="help">Plan vigente '+number(row.planned)+
+    ' · Recibido '+number(row.received??0)+' · Máximo a reducir '+number(limit)+'</p>'+
+    textField("Cantidad a reducir","quantity","",'type="number" inputmode="decimal" min="'+step+'" max="'+limit+'" step="'+step+'" required')+
+    '<p class="help">Confirma con Producción cuánto queda por fabricar.</p>'+
+    '<label class="field">Motivo<textarea name="reason" required maxlength="600"></textarea></label>'+errorMarkup+
+    '<div class="modal-actions"><div class="right">'+action("Cancelar","close")+submit("Guardar reducción")+'</div></div></form>',{description:row.name+" · "+row.unit});
+  $("#reductionForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(saving)return;
+    const form=event.currentTarget;
+    const reason=form.elements.reason.value.trim();
+    if(!reason){notifyError(form,"Indica el motivo de la reducción.");return;}
+    const saved=await saveState("/api/reductions",{method:"POST",body:{revision,planId:plan.id,number:version.number,code,quantity:form.elements.quantity.valueAsNumber,reason}});
+    dialog.close();render();
+    if(saved)toast("Cantidad del plan reducida.");
+  });
 }
 function binDialog(){
   const {version,isDraft}=current();
@@ -338,7 +402,7 @@ function binDialog(){
 }
 function closeReceipt(){
   const {plan,version,isDraft}=current();
-  if(!plan||isDraft||version.closedAt||!hasBinCounts(version))return;
+  if(!plan||isDraft||version.closedAt||!canCloseReceipt(version))return;
   const missing=planRows(version).filter(row=>row.received===null&&row.planned>0).length;
   const message=missing===1?"Un producto sin conteo quedará con recepción en cero.":
     missing>1?missing+" productos sin conteo quedarán con recepción en cero.":"Se calcularán las diferencias frente al plan de producción.";
@@ -348,7 +412,7 @@ function closeReceipt(){
 }
 async function confirmClose(){
   const {version,isDraft}=current();
-  if(saving||!version||isDraft||version.closedAt||!hasBinCounts(version))return;
+  if(saving||!version||isDraft||version.closedAt||!canCloseReceipt(version))return;
   version.closedAt=new Date().toISOString();
   focusedCode="";filter="all";query="";
   const saved=await saveState();
@@ -371,9 +435,15 @@ function units(unit,count){
   return ({bolsa:"bolsas",unidad:"unidades",paquete:"paquetes",porción:"porciones"})[unit.toLowerCase()]??unit;
 }
 function decisionForm(row){
+  const selected=row.decision?.action==="Incluir en el siguiente plan"?rescheduleAction:row.decision?.action;
+  const step=quantityStep(row.unit);
+  const schedule=row.delta<0?'<fieldset class="reschedule-fields" data-reschedule hidden disabled>'+
+    textField("Cantidad a reprogramar","quantity",row.decision?.quantity??-row.delta,'type="number" inputmode="decimal" min="'+step+'" max="'+(-row.delta)+'" step="'+step+'" required')+
+    textField("Fecha tentativa","date",row.decision?.date,'type="date" required')+
+    '<p class="help">El saldo queda pendiente de confirmar con la tienda y el stock disponible.</p></fieldset>':"";
   return '<form id="decisionForm"><label class="field">Acción<select name="action" required>'+
-    '<option value="">Seleccionar una acción</option>'+availableActions.map(item=>'<option value="'+html(item)+'"'+(row.decision?.action===item?" selected":"")+'>'+html(item)+'</option>').join("")+
-    '</select></label><label class="field">Motivo<textarea name="reason" required maxlength="600">'+
+    '<option value="">Seleccionar una acción</option>'+decisionActions(row).map(item=>'<option value="'+html(item)+'"'+(selected===item?" selected":"")+'>'+html(item)+'</option>').join("")+
+    '</select></label>'+schedule+'<label class="field">Motivo<textarea name="reason" required maxlength="600">'+
     html(row.decision?.reason)+'</textarea></label>'+errorMarkup+submit("Guardar decisión")+'</form>';
 }
 function renderInspection(row){
@@ -384,26 +454,43 @@ function renderInspection(row){
     return;
   }
   const {version}=current();
+  const rescheduled=row.decision?.action===rescheduleAction;
   const badge=!version.closedAt?(row.received===null?makeTag("Sin conteo","blue"):makeTag("Conteo registrado","green")):
-    row.decision?makeTag("Decisión registrada","green"):row.delta===0?makeTag("Conforme","green"):makeTag("Por resolver","warn");
+    rescheduled?makeTag("Reprogramación pendiente","warn"):row.decision?makeTag("Decisión registrada","green"):row.delta===0?makeTag("Conforme","green"):makeTag("Por resolver","warn");
   const variance=row.delta===null||row.delta===0?"":'<div class="focus-variance"><strong>'+number(Math.abs(row.delta))+'</strong><span>'+
     html(units(row.unit,row.delta)+" "+(row.delta<0?(row.delta===-1?"faltante":"faltantes"):"de más"))+'</span></div>';
-  const totals='<dl class="review-data"><div><dt>Planificado</dt><dd>'+number(row.planned)+'</dd></div><div><dt>Recibido</dt><dd>'+
+  const original=row.reduced?'<small class="plan-original">Original '+number(row.originalPlanned)+'</small>':"";
+  const totals='<dl class="review-data"><div><dt>Plan vigente</dt><dd>'+number(row.planned)+original+'</dd></div><div><dt>Recibido</dt><dd>'+
     (row.received===null?"—":number(row.received))+'</dd></div></dl>';
   const bins=row.received!==null&&row.bins?.length?'<details><summary>Conteo por jaba <span class="subtle">('+row.bins.length+')</span></summary><ul class="details-list">'+
     row.bins.map(([id,count])=>'<li><span>'+html(id)+'</span><strong>'+number(count)+'</strong></li>').join("")+'</ul></details>':"";
-  const saved=row.decision&&!editingDecision?'<div class="stored-detail"><strong>'+html(row.decision.action)+'</strong><p>'+html(row.decision.reason)+'</p></div>'+
+  const reductions=row.reduced?'<details><summary>Reducciones del plan</summary><ul class="details-list">'+row.reductions.map(entry=>
+    '<li><span>'+html(entry.reason)+'<small class="plan-original">'+html(moment.format(new Date(entry.at)))+' · '+html(entry.by)+'</small></span><strong>−'+number(entry.quantity)+'</strong></li>').join("")+'</ul></details>':"";
+  const tentative=rescheduled?'<p>'+html(number(row.decision.quantity)+" "+units(row.unit,row.decision.quantity)+" · "+row.decision.date)+'</p>':"";
+  const saved=row.decision&&!editingDecision?'<div class="stored-detail"><strong>'+html(row.decision.action)+'</strong>'+tentative+'<p>'+html(row.decision.reason)+'</p></div>'+
     action("Editar decisión","edit-decision",{glyph:"edit",tone:"compact"}):decisionForm(row);
   const resolution=section!=="coordination"||row.delta===null||row.delta===0?"":'<div class="decision-fields"><h3>Decisión de almacén</h3>'+saved+'</div>';
   panel.innerHTML='<div class="inspection-top"><div class="inspection-meta"><span class="code">'+html(row.code)+'</span>'+badge+
     '</div><h2>'+html(row.name)+'</h2><p>'+html(row.presentation)+'</p>'+variance+
-    '</div><div class="inspection-inner">'+totals+bins+resolution+'</div>';
-  $("#decisionForm")?.addEventListener("submit",async event=>{
+    '</div><div class="inspection-inner">'+totals+reductions+bins+resolution+'</div>';
+  const form=$("#decisionForm");
+  const scheduling=form?.querySelector("[data-reschedule]");
+  if(scheduling){
+    const showSchedule=()=>{scheduling.hidden=scheduling.disabled=form.elements.action.value!==rescheduleAction;};
+    form.elements.action.addEventListener("change",showSchedule);
+    showSchedule();
+  }
+  form?.addEventListener("submit",async event=>{
     event.preventDefault();
     if(saving)return;
-    const form=event.currentTarget, selected=form.elements.action.value, reason=form.elements.reason.value.trim();
-    if(!availableActions.includes(selected)||!reason){notifyError(form,"Selecciona una acción e indica el motivo.");return;}
-    version.decisions[codeKey(row.code)]={action:selected,reason,by:owner,at:new Date().toISOString()};
+    const selected=form.elements.action.value, reason=form.elements.reason.value.trim();
+    if(!decisionActions(row).includes(selected)||!reason){notifyError(form,"Selecciona una acción e indica el motivo.");return;}
+    const decision={action:selected,reason,by:owner,at:new Date().toISOString()};
+    if(selected===rescheduleAction){decision.quantity=form.elements.quantity.valueAsNumber;decision.date=form.elements.date.value;}
+    try{
+      if(selected===rescheduleAction||selected===acceptShortageAction)validateShortageDecision(version,row,decision);
+    }catch(error){notifyError(form,error.message);return;}
+    version.decisions[codeKey(row.code)]=decision;
     const saved=await saveState();
     editingDecision=false;render();
     $("#inspection").focus({preventScroll:true});
@@ -433,11 +520,32 @@ async function loadExample(){
   if(await saveState()){changeSection("receipt");toast("Plan de ejemplo listo.");}
   render();
 }
+function resetDialog(){
+  if(!online||!state.plans.length)return;
+  open("¿Reiniciar la demo?",
+    '<p class="muted-text">Se borrarán los planes, conteos, movimientos y decisiones de este espacio. El borrado es permanente.</p>'+
+    '<div class="modal-actions"><div class="right">'+action("Cancelar","close")+
+    action("Borrar y reiniciar","confirm-reset",{tone:"danger"})+'</div></div>');
+}
+async function confirmReset(){
+  if(saving||!online||!state.plans.length)return;
+  $('[data-action="confirm-reset"]').disabled=true;
+  const saved=await saveState("/api/reset",{method:"POST",body:{revision}});
+  dialog.close();
+  if(saved)changeSection("receipt");
+  render();
+  if(saved){
+    $('[data-action="load-example"]')?.focus();
+    toast("Demo reiniciada.");
+  }
+}
 const actions={
   edit:()=>planEditor(current().plan), import:importDialog, template,example,"load-example":loadExample,
+  "reduce-plan":reductionDialog,
+  "reset-demo":resetDialog,"confirm-reset":confirmReset,
   close:()=>dialog.close(), publish, "confirm-publish":confirmPublish,
   count:binDialog, "close-receipt":closeReceipt, "confirm-close":confirmClose,
-  "plan-page":()=>changeSection("planning"), inspect, report,
+  "plan-page":()=>changeSection("planning",current().plan?.id??null), inspect, report,
   "edit-decision":()=>{editingDecision=true;renderTable();$("#decisionForm select")?.focus();},
   "add-line":()=>{
     $("#editProducts").insertAdjacentHTML("beforeend",productInputs({}));

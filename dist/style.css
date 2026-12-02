@@ -157,6 +157,8 @@ h1 {
 .button:hover:not(:disabled) { background: #eef3e9; border-color: #a5bda7; }
 .button.solid { color: #fdfded; border-color: var(--forest); background: var(--forest); }
 .button.solid:hover:not(:disabled) { background: #22543b; border-color: #22543b; }
+.button.danger { color: white; background: #a52f26; border-color: #a52f26; }
+.button.danger:hover:not(:disabled) { background: #84231c; border-color: #84231c; }
 .button.lime { color: #223319; border-color: #d3e848; background: var(--lime); }
 .button.lime:hover:not(:disabled) { background: #eafa85; border-color: #d4e86c; }
 .button.compact { min-height: 34px; padding: 6px 8px; font-size: .81rem; }
@@ -260,6 +262,8 @@ h1 {
 .grid-table tr.selected td:first-child { box-shadow: inset 3px 0 var(--leaf); }
 .grid-table tbody tr:not(.selected):hover { background: #f6f8f0; }
 .grid-table .number { text-align: right; font-variant-numeric: tabular-nums; }
+.plan-original { display: block; color: var(--muted); font-size: .78rem; font-weight: 500; line-height: 1.3; }
+.plan-quantity .button { display: flex; margin: 5px 0 0 auto; }
 .row-product { display: block; min-width: 144px; }
 .row-product:is(button) { padding: 1px 0; text-align: left; background: none; border: 0; border-radius: 3px; }
 .row-product:is(button):hover strong { text-decoration: underline; text-underline-offset: 3px; }
@@ -331,6 +335,8 @@ summary { cursor: pointer; color: var(--leaf); font-size: .89rem; font-weight: 7
 .decision-fields label.field { font-size: .82rem; }
 .decision-fields textarea { min-height: 58px; }
 .decision-fields textarea:focus { min-height: 76px; }
+.reschedule-fields { display: grid; gap: 9px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+#reductionForm { display: grid; gap: 9px; }
 .decision-fields .inline-error { margin-top: 0; }
 .stored-detail { padding: 8px 10px; margin-bottom: 9px; background: #eef4e9; border-radius: 5px; line-height: 1.35; font-size: .85rem; }
 .stored-detail strong { display: block; }
