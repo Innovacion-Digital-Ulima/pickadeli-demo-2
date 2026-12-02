@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Etiquetado 3D · Pickadeli</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f5f5ed;
+    --cream: #fffefa;
+    --ink: #162a21;
+    --muted: #53665a;
+    --line: #d9e0d5;
+    --green: #16372a;
+    --lime: #def549;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  h1, p, figure { margin: 0; }
+  button, select { font: inherit; }
+  :focus-visible { outline: 3px solid #418258; outline-offset: 3px; }
+  .shell { width: min(100% - 72px, 1312px); margin-inline: auto; }
+  .top { border-bottom: 1px solid #dde2d7; }
+  .top .shell { display: flex; align-items: center; height: 66px; }
+  .brand { font-size: 1.55rem; font-weight: 790; letter-spacing: -.085em; line-height: 1; }
+  .brand span { color: #3d8051; }
+  main { padding-block: clamp(25px, 4.8vw, 65px) 32px; }
+  .header { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+  h1 { font-size: clamp(2.35rem, 6vw, 5.25rem); font-weight: 730; line-height: .98; letter-spacing: -.084em; }
+  .hint { color: var(--muted); white-space: nowrap; margin-bottom: 3px; font-size: .88rem; }
+  .modes { display: flex; align-items: stretch; gap: 4px; padding: 5px; border: 1px solid #d6e0d4; border-radius: 9px; background: #e6ede2; width: max-content; max-width: 100%; margin-bottom: 16px; }
+  .modes button { border: 1px solid transparent; min-height: 38px; padding: 7px 13px; border-radius: 5px; background: transparent; color: #2f4a3a; cursor: pointer; text-align: center; font-size: .875rem; font-weight: 650; }
+  .modes button:hover { background: #f2f6ed; }
+  .modes button[aria-pressed="true"] { background: var(--lime); color: #182b1c; border-color: #c9dd4a; }
+  .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+  .tile { background: var(--cream); border: 1px solid var(--line); border-radius: 13px; min-width: 0; overflow: hidden; }
+  .stage { position: relative; isolation: isolate; aspect-ratio: 1.04; min-height: 240px; background: radial-gradient(ellipse at 43% 27%, #f7faf2 1%, #e9f0e5 65%, #dce8de 100%); }
+  .stage canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
+  .stage canvas:active { cursor: grabbing; }
+  .stage canvas:focus-visible { outline-offset: -4px; }
+  .stage .error { display: grid; height: 100%; place-items: center; padding: 18px; color: var(--muted); text-align: center; }
+  .product { display: flex; align-items: center; gap: 10px; padding: 10px 13px; min-height: 66px; border-top: 1px solid var(--line); }
+  .select-wrap { position: relative; flex: 1; min-width: 0; }
+  .select-wrap::after { content: ""; position: absolute; right: 10px; top: 46%; width: .38rem; height: .38rem; border: solid var(--green); border-width: 0 1.5px 1.5px 0; transform: translateY(-50%) rotate(45deg); pointer-events: none; }
+  select { appearance: none; width: 100%; background: var(--cream); border: 1px solid transparent; border-radius: 4px; text-overflow: ellipsis; color: var(--ink); padding: 8px 24px 8px 5px; font-weight: 680; letter-spacing: -.025em; cursor: pointer; }
+  select:hover { border-color: var(--line); }
+  .size { font-size: .875rem; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (max-width: 900px) {
+    .shell { width: calc(100% - 40px); }
+    .product { padding-inline: 8px; gap: 5px; }
+  }
+  @media (max-width: 660px) {
+    .shell { width: calc(100% - 28px); }
+    .top .shell { height: 49px; }
+    .header { display: block; margin-bottom: 14px; }
+    .hint { margin-top: 9px; }
+    .modes { flex-wrap: wrap; width: 100%; gap: 2px; }
+    .modes button { padding-inline: 8px; flex: 1 0 auto; }
+    .gallery { grid-template-columns: 1fr; gap: 10px; }
+    .stage { max-height: 360px; aspect-ratio: 1.17; }
+    .product { min-height: 51px; padding-inline: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><div class="shell"><div class="brand" aria-label="Pickadeli">pickadeli<span>.</span></div></div></div>
+<main class="shell">
+  <header class="header"><h1>Etiquetado de bolsas</h1><p class="hint">Arrastra para girar</p></header>
+  <div class="modes" role="group" aria-label="Marcado de las bolsas">
+    <button type="button" data-mode="plain" aria-pressed="false">Sin código</button>
+    <button type="button" data-mode="sticker-qr" aria-pressed="true">Adhesivo QR</button>
+    <button type="button" data-mode="sticker-bars" aria-pressed="false">Adhesivo lineal</button>
+    <button type="button" data-mode="print-qr" aria-pressed="false">QR en bolsa</button>
+    <button type="button" data-mode="print-bars" aria-pressed="false">Barras en bolsa</button>
+  </div>
+  <section class="gallery" aria-label="Productos en 3D"></section>
+</main>
+<template id="model">
+  <figure class="tile">
+    <div class="stage"><canvas role="img" tabindex="0"></canvas></div>
+    <figcaption class="product"><div class="select-wrap"><select></select></div><span class="size"></span></figcaption>
+  </figure>
+</template>
+<script>
+const products = [{"row": 41, "name": "Salsa acevichada", "size": "500 mL", "style": "liquid", "serial": "PD-001", "palette": ["#bb8d59", "#e1b779", "#94613d"], "qr": ["111111100011001111111", "100000101110101000001", "101110100011001011101", "101110100010101011101", "101110101100101011101", "100000100010101000001", "111111101010101111111", "000000000111100000000", "101010100111000010010", "010101000010001000111", "100000111010100010001", "010000010110001000001", "111010111100101010011", "000000001011010101110", "111111100001011100011", "100000100011110111001", "101110101101011100101", "101110100110001101010", "101110101100100010101", "100000100100001100011", "111111101000101010101"], "bars": [2, 1, 1, 2, 1, 4, 3, 1, 3, 1, 2, 1, 1, 1, 2, 3, 1, 3, 1, 2, 2, 1, 3, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 2, 2, 1, 4, 1, 1, 1, 1, 3, 2, 3, 3, 1, 1, 1, 2]}, {"row": 40, "name": "Ligera de pesto", "size": "500 mL", "style": "liquid", "serial": "PD-002", "palette": ["#79864b", "#b0ae72", "#3d5428"], "qr": ["111111101100001111111", "100000100011101000001", "101110100101101011101", "101110101100101011101", "101110101110101011101", "100000101001001000001", "111111101010101111111", "000000001011100000000", "100010111101011111001", "011111000101100101010", "011001100111001111100", "110010001000011010011", "111111101100111000001", "000000001110111000011", "111111101110110001110", "100000100111100101011", "101110101101001110111", "101110100101100000111", "101110100001001111000", "100000100100011111101", "111111101110111000111"], "bars": [2, 1, 1, 2, 1, 4, 3, 1, 3, 1, 2, 1, 1, 1, 2, 3, 1, 3, 1, 2, 2, 1, 3, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 1, 2, 2, 2, 2, 3, 2, 1, 1, 2, 1, 2, 2, 2, 2, 2, 3, 3, 1, 1, 1, 2]}, {"row": 11, "name": "Arroz integral", "size": "100 g", "style": "brown-rice", "serial": "PD-003", "palette": ["#bf9e72", "#e4cc9e", "#886a48"], "qr": ["111111101110001111111", "100000101011101000001", "101110100111001011101", "101110101110101011101", "101110100111001011101", "100000100111101000001", "111111101010101111111", "000000001001100000000", "101101110111101001011", "111001001011111001001", "111011100001000001101", "100111010111001111001", "000101101100100100010", "000000001111001001101", "111111101111100100100", "100000101110000110111", "101110100110111111001", "101110101011001010010", "101110101010101100100", "100000100110010000100", "111111101010010010010"], "bars": [2, 1, 1, 2, 1, 4, 3, 1, 3, 1, 2, 1, 1, 1, 2, 3, 1, 3, 1, 2, 2, 1, 3, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 1, 2, 2, 2, 2, 1, 1, 3, 2, 1, 2, 2, 2, 1, 3, 2, 3, 3, 1, 1, 1, 2]}, {"row": 42, "name": "Salsa anticuchera", "size": "500 mL", "style": "liquid", "serial": "PD-004", "palette": ["#9d503a", "#cb7b53", "#763a2d"], "qr": ["111111101010101111111", "100000101110001000001", "101110100001001011101", "101110101101001011101", "101110100011001011101", "100000100101101000001", "111111101010101111111", "000000001111100000000", "101101110111101001011", "111010011001111001001", "110001110101000001101", "010110011101001111001", "100000100100100100010", "000000001011001001101", "111111101111100100100", "100000101010000110111", "101110100100111111001", "101110101101001010010", "101110101010101101100", "100000100100010001000", "111111101010010010010"], "bars": [2, 1, 1, 2, 1, 4, 3, 1, 3, 1, 2, 1, 1, 1, 2, 3, 1, 3, 1, 2, 2, 1, 3, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 1, 2, 2, 2, 2, 1, 2, 3, 1, 1, 1, 2, 2, 3, 2, 2, 3, 3, 1, 1, 1, 2]}, {"row": 5, "name": "Choclo cocido", "size": "500 g", "style": "corn", "serial": "PD-005", "palette": ["#decda0", "#fbefd0", "#9e895b"], "qr": ["111111100010101111111", "100000100001101000001", "101110100111001011101", "101110100101001011101", "101110100010101011101", "100000101111101000001", "111111101010101111111", "000000000101100000000", "100101101110010100000", "110001011010001000111", "101100101100110000011", "011000011001000001000", "001000110110101010011", "000000001101000111100", "111111100010010101010", "100000101001110111001", "101110100111001110111", "101110101111000100011", "101110100100100011101", "100000100110011110001", "111111101101100011100"], "bars": [2, 1, 1, 2, 1, 4, 3, 1, 3, 1, 2, 1, 1, 1, 2, 3, 1, 3, 1, 2, 2, 1, 3, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 1, 2, 2, 2, 1, 3, 2, 1, 2, 2, 2, 3, 2, 1, 1, 2, 3, 3, 1, 1, 1, 2]}, {"row": 8, "name": "Quinua perlada cocida", "size": "600 g", "style": "quinoa", "serial": "PD-006", "palette": ["#c9b891", "#e7d6b0", "#9b7e57"], "qr": ["111111101001101111111", "100000101111001000001", "101110100101101011101", "101110101000101011101", "101110100011001011101", "100000100111101000001", "111111101010101111111", "000000001101100000000", "101101110111101001011", "100111000001111001001", "001001101101000001101", "100110011011001111001", "010001111010100100010", "000000001011001001101", "111111101001100100100", "100000101110000110111", "101110100100111111001", "101110101111001010010", "101110101010101101100", "100000100010010001100", "111111101000010010010"], "bars": [2, 1, 1, 2, 1, 4, 3, 1, 3, 1, 2, 1, 1, 1, 2, 3, 1, 3, 1, 2, 2, 1, 3, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 1, 2, 2, 2, 2, 3, 1, 1, 2, 3, 1, 1, 2, 2, 2, 2, 3, 3, 1, 1, 1, 2]}, {"row": 9, "name": "Camote rostizado", "size": "250 g", "style": "sweet-potato", "serial": "PD-007", "palette": ["#c5793d", "#efa663", "#845033"], "qr": ["111111101111101111111", "100000101110101000001", "101110100010001011101", "101110101001001011101", "101110100011001011101", "100000100011101000001", "111111101010101111111", "000000001001100000000", "101101110111101001011", "011101010011111001001", "100101100101000001101", "100110010001001111001", "110111100110100100010", "000000001011001001101", "111111101101100100100", "100000101100000110111", "101110100110111111001", "101110101011001010010", "101110101010101101100", "100000100110010000100", "111111101110010010010"], "bars": [2, 1, 1, 2, 1, 4, 3, 1, 3, 1, 2, 1, 1, 1, 2, 3, 1, 3, 1, 2, 2, 1, 3, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 1, 2, 2, 3, 1, 2, 1, 3, 1, 2, 1, 2, 1, 2, 3, 2, 3, 3, 1, 1, 1, 2]}, {"row": 10, "name": "Arroz de sushi", "size": "100 g", "style": "sushi-rice", "serial": "PD-008", "palette": ["#e5dcc1", "#fff8e7", "#b2a58c"], "qr": ["111111100100101111111", "100000101101001000001", "101110100011001011101", "101110100001101011101", "101110101110101011101", "100000100100101000001", "111111101010101111111", "000000000011100000000", "101010100111000010010", "011111001000001000111", "000011111100100010001", "111000001010001000001", "001101100000101010011", "000000001101010101110", "111111100001011100011", "100000100001110111001", "101110101111011100101", "101110100010001101010", "101110101100100010001", "100000100000001101011", "111111101100101010101"], "bars": [2, 1, 1, 2, 1, 4, 3, 1, 3, 1, 2, 1, 1, 1, 2, 3, 1, 3, 1, 2, 2, 1, 3, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 1, 2, 2, 3, 1, 1, 2, 2, 2, 1, 1, 2, 3, 1, 3, 2, 3, 3, 1, 1, 1, 2]}, {"row": 12, "name": "Champiñones salteados", "size": "200 g", "style": "mushroom", "serial": "PD-009", "palette": ["#9d785e", "#d5b494", "#694b38"], "qr": ["111111100010101111111", "100000101100101000001", "101110100100101011101", "101110100000001011101", "101110101110101011101", "100000100000101000001", "111111101010101111111", "000000000111100000000", "101010100111000010010", "100101011010001000111", "101111110100100010001", "111000000000001000001", "101011111100101010011", "000000001101010101110", "111111100101011100011", "100000100011110111001", "101110101101011100101", "101110100110001101010", "101110101100100010001", "100000100100001100011", "111111101010101010101"], "bars": [2, 1, 1, 2, 1, 4, 3, 1, 3, 1, 2, 1, 1, 1, 2, 3, 1, 3, 1, 2, 2, 1, 3, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 1, 2, 2, 3, 2, 1, 1, 2, 2, 1, 1, 2, 1, 3, 3, 2, 3, 3, 1, 1, 1, 2]}, {"row": 7, "name": "Papa cocktail cocida", "size": "250 g", "style": "potato", "serial": "PD-010", "palette": ["#bf9e62", "#e2ca92", "#886c42"], "qr": ["111111100111101111111", "100000100111001000001", "101110101100001011101", "101110101111101011101", "101110101110101011101", "100000101011001000001", "111111101010101111111", "000000001100000000000", "101111100011001111100", "110011010101111001001", "001111100000101100000", "110101011111111001111", "101111101000100100010", "000000001100100100000", "111111100011010010010", "100000101100000110111", "101110101101010010100", "101110101111111100000", "101110101010101101000", "100000100111111101101", "111111101000100100100"], "bars": [2, 1, 1, 2, 1, 4, 3, 1, 3, 1, 2, 1, 1, 1, 2, 3, 1, 3, 1, 2, 2, 1, 3, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3, 2, 2, 1, 1, 2, 3, 1, 2, 2, 1, 1, 4, 3, 1, 1, 2, 3, 3, 1, 1, 1, 2]}];
+const options = [...document.querySelectorAll('[data-mode]')];
+const modelTemplate = document.getElementById('model');
+const gallery = document.querySelector('.gallery');
+let mode = 'sticker-qr';
+
+const vertexShader = `
+  attribute vec3 aPosition, aNormal;
+  attribute vec2 aUV;
+  uniform vec2 uAngle, uScale;
+  varying vec2 vUV;
+  varying vec3 vNormal, vPosition;
+  vec3 rotate(vec3 p) {
+    float cy = cos(uAngle.x), sy = sin(uAngle.x);
+    float cp = cos(uAngle.y), sp = sin(uAngle.y);
+    vec3 q = vec3(cy*p.x+sy*p.z, p.y, -sy*p.x+cy*p.z);
+    return vec3(q.x, cp*q.y-sp*q.z, sp*q.y+cp*q.z);
+  }
+  void main() {
+    vPosition = rotate(aPosition);
+    vNormal = rotate(aNormal);
+    vUV = aUV;
+    float d = 3.05 - vPosition.z;
+    gl_Position = vec4(vPosition.xy*uScale, d*1.0202-.20202, d);
+  }
+`;
+
+const fragmentShader = `
+  precision mediump float;
+  uniform sampler2D uTexture;
+  uniform float uMaterial;
+  varying vec2 vUV;
+  varying vec3 vNormal, vPosition;
+  void main() {
+    vec4 sampleColor = texture2D(uTexture, vUV);
+    if (sampleColor.a < .008) discard;
+    if (uMaterial > 1.5) {
+      gl_FragColor = sampleColor;
+      return;
+    }
+    vec3 normal = normalize(vNormal);
+    vec3 view = normalize(vec3(0.0,0.0,3.05)-vPosition);
+    vec3 light = normalize(vec3(-.62,.76,.8));
+    float diffuse = max(dot(normal, light), 0.0);
+    float halfLight = max(dot(normal, normalize(view+light)), 0.0);
+    float sheen = pow(halfLight, 32.0)*.16 + pow(halfLight, 9.0)*.045;
+    float edge = pow(1.0-abs(dot(normal,view)),3.0)*.14;
+    float gloss = 1.0-uMaterial*.85;
+    vec3 lit = sampleColor.rgb*(.68+.31*diffuse) + vec3(sheen+edge)*gloss;
+    gl_FragColor = vec4(lit, sampleColor.a);
+  }
+`;
+
+const sheetWidth = 768;
+const sheetHeight = 1024;
+const stickerUV = [.178, .353, .826, .669];
+
+function sheet(width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas.getContext('2d');
+}
+
+function makeRandom(seed) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+function foodOutline(ctx) {
+  ctx.beginPath();
+  ctx.moveTo(106, 157);
+  ctx.bezierCurveTo(199, 126, 553, 131, 665, 164);
+  ctx.bezierCurveTo(696, 210, 710, 771, 666, 855);
+  ctx.bezierCurveTo(599, 900, 147, 899, 95, 849);
+  ctx.bezierCurveTo(57, 769, 65, 221, 106, 157);
+  ctx.closePath();
+}
+
+function drawGrain(ctx, style, random, palette) {
+  const [base, light, dark] = palette;
+  const quinoa = style === 'quinoa';
+  const sushi = style === 'sushi-rice';
+  const radiusX = (quinoa ? 6.1 : sushi ? 15.5 : 20.5)*(.82+random()*.36);
+  const radiusY = (quinoa ? 5.1 : sushi ? 8 : 7.7)*(.76+random()*.47);
+  const shape = new Path2D();
+  shape.moveTo(-radiusX,-radiusY*.1);
+  shape.bezierCurveTo(-radiusX*.82,-radiusY*1.2,radiusX*.53,-radiusY*1.17,radiusX*.88,-radiusY*.54);
+  shape.bezierCurveTo(radiusX*1.23,-radiusY*.13,radiusX*.99,radiusY*.88,radiusX*.41,radiusY*.91);
+  shape.bezierCurveTo(-radiusX*.22,radiusY*1.12,-radiusX*.96,radiusY*.75,-radiusX,-radiusY*.1);
+  const lum = ctx.createLinearGradient(-radiusX*.52,-radiusY*.84,radiusX*.33,radiusY*.96);
+  lum.addColorStop(0, light);
+  lum.addColorStop(.61, random()<.29 ? light : base);
+  lum.addColorStop(1, `${dark}bc`);
+  ctx.translate(1.3,1.9);
+  ctx.fillStyle = `${dark}75`;
+  ctx.fill(shape);
+  ctx.translate(-1.3,-1.9);
+  ctx.fillStyle = lum;
+  ctx.fill(shape);
+  if (quinoa) {
+    ctx.beginPath();
+    ctx.ellipse(.15,0,radiusX*.67,radiusY*.72,.23,.28,5.72);
+    ctx.strokeStyle = '#fff3d6cb';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+  } else if (random()<.7) {
+    ctx.beginPath();
+    ctx.ellipse(-radiusX*.1,-radiusY*.34,radiusX*.53,radiusY*.15,0,0,6.29);
+    ctx.fillStyle = sushi ? '#fffdf2a5' : '#fff0c476';
+    ctx.fill();
+  }
+}
+
+function drawKernel(ctx, random, palette) {
+  const [base, light, dark] = palette;
+  const shape = new Path2D();
+  shape.moveTo(-22,-9);
+  shape.bezierCurveTo(-24,-19,-12,-24,3,-23);
+  shape.bezierCurveTo(22,-24,28,-17,25,-7);
+  shape.bezierCurveTo(20,4,8,17,1,23);
+  shape.bezierCurveTo(-5,27,-19,9,-22,-9);
+  ctx.translate(2,3);
+  ctx.fillStyle = `${dark}70`;
+  ctx.fill(shape);
+  ctx.translate(-2,-3);
+  const flesh = ctx.createRadialGradient(-8,-9,1,6,6,27);
+  flesh.addColorStop(0, light);
+  flesh.addColorStop(.61, random()<.34 ? light : base);
+  flesh.addColorStop(1, dark);
+  ctx.fillStyle = flesh;
+  ctx.fill(shape);
+  ctx.fillStyle='#fff8e490';
+  ctx.beginPath();
+  ctx.ellipse(-6,-12,11.3,3.2,-.045,0,6.29);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-4,15);
+  ctx.quadraticCurveTo(2,19,9,11);
+  ctx.strokeStyle='#ae97605e';
+  ctx.lineWidth=1.8;
+  ctx.stroke();
+}
+
+function drawSweetPotato(ctx, random, palette) {
+  const [base, light, dark] = palette;
+  const piece = new Path2D('M -45 -18 Q -52 -23 -40 -31 L -8 -49 Q -3 -53 5 -50 L 42 -34 Q 49 -31 51 -20 L 48 18 Q 47 25 39 29 L 9 50 Q 3 53 -7 49 L -40 32 Q -49 28 -50 19 Z');
+  ctx.translate(2,5);
+  ctx.fillStyle = `${dark}94`;
+  ctx.fill(piece);
+  ctx.translate(-2,-5);
+  ctx.fillStyle=base;
+  ctx.fill(piece);
+  const upper = ctx.createLinearGradient(-21,-46,15,1);
+  upper.addColorStop(0,light);
+  upper.addColorStop(1,base);
+  ctx.fillStyle=upper;
+  ctx.fill(new Path2D('M -45 -22 L -7 -49 Q 0 -52 9 -47 L 47 -29 Q 50 -25 45 -22 L 8 -1 Q 3 2 -4 -1 L -44 -17 Q -48 -20 -45 -22 Z'));
+  ctx.fillStyle='#7d432f70';
+  ctx.fill(new Path2D('M 7 1 L 45 -22 Q 50 -24 49 -17 L 47 17 Q 47 26 39 30 L 9 48 Q 6 51 4 46 L 5 7 Q 5 3 7 1 Z'));
+  ctx.save();
+  ctx.clip(piece);
+  for (let index=0; index<31; index++) {
+    const x=(random()-.5)*91, y=(random()-.5)*86;
+    const size=.48+random()**3*3.4;
+    ctx.fillStyle=index%4===0 ? '#ffbf7e78' : '#75412e6b';
+    ctx.beginPath();
+    ctx.ellipse(x,y,size*1.9,size,.55,0,6.29);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawMushroom(ctx, random, palette) {
+  const [base, light, dark] = palette;
+  const shape = new Path2D('M -50 5 C -51 -18 -34 -40 -11 -44 C 15 -51 43 -35 52 -12 C 58 4 49 15 35 15 C 25 15 16 6 11 12 L 10 36 Q 13 46 3 49 L -9 48 Q -18 46 -14 35 L -11 15 Q -12 9 -19 11 Q -47 22 -50 5 Z');
+  ctx.translate(2,5);
+  ctx.fillStyle='#583c2b80';
+  ctx.fill(shape);
+  ctx.translate(-2,-5);
+  const flesh = ctx.createRadialGradient(-14,-19,2,4,-2,56);
+  flesh.addColorStop(0,light);
+  flesh.addColorStop(.57,base);
+  flesh.addColorStop(1,dark);
+  ctx.fillStyle=flesh;
+  ctx.fill(shape);
+  ctx.save();
+  ctx.clip(shape);
+  ctx.fillStyle='#583829a8';
+  ctx.fill(new Path2D('M -47 3 Q -21 0 -8 -17 L -7 8 Q -13 14 -23 13 Q -44 18 -47 3 Z M 46 2 Q 29 2 8 -16 L 13 10 Q 23 16 35 16 Q 45 13 46 2 Z'));
+  ctx.strokeStyle='#be9a7f84';
+  ctx.lineWidth=1.1;
+  for (let index=0; index<12; index++) {
+    const side = index<6 ? -1 : 1;
+    const x=side*(20+4.8*(index%6));
+    ctx.beginPath();
+    ctx.moveTo(side*(9+1.1*(index%6)),-13);
+    ctx.quadraticCurveTo(x*.61,0,x,12);
+    ctx.stroke();
+  }
+  ctx.strokeStyle='#f6d9b57d';
+  ctx.lineWidth=2+random()*1.3;
+  ctx.stroke(new Path2D('M -39 -17 Q -24 -40 3 -37 Q 21 -37 34 -26'));
+  ctx.restore();
+}
+
+function drawPotato(ctx, random, palette) {
+  const [base, light, dark] = palette;
+  const shape = new Path2D('M -54 0 C -54 -36 -25 -53 7 -50 C 36 -47 57 -30 56 1 C 57 34 27 50 -5 50 C -35 50 -56 29 -54 0 Z');
+  ctx.translate(2,5);
+  ctx.fillStyle=`${dark}8f`;
+  ctx.fill(shape);
+  ctx.translate(-2,-5);
+  const skin=ctx.createRadialGradient(-16,-21,4,6,9,60);
+  skin.addColorStop(0,light);
+  skin.addColorStop(.58,base);
+  skin.addColorStop(1,dark);
+  ctx.fillStyle=skin;
+  ctx.fill(shape);
+  ctx.save();
+  ctx.clip(shape);
+  for (let index=0; index<24; index++) {
+    const x=(random()-.5)*103, y=(random()-.5)*102;
+    const radius=.4+random()**3*1.7;
+    ctx.fillStyle=index%7===0 ? '#f3dea975' : '#715a3c65';
+    ctx.beginPath();
+    ctx.ellipse(x,y,radius*1.33,radius,.55,0,6.29);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+const packedFood = {
+  'brown-rice': [27,15,(ctx,random,palette)=>drawGrain(ctx,'brown-rice',random,palette)],
+  'sushi-rice': [24,15,(ctx,random,palette)=>drawGrain(ctx,'sushi-rice',random,palette)],
+  quinoa: [11,9,(ctx,random,palette)=>drawGrain(ctx,'quinoa',random,palette)],
+  corn: [38,37,drawKernel],
+  'sweet-potato': [81,76,drawSweetPotato],
+  mushroom: [81,64,drawMushroom],
+  potato: [95,86,drawPotato],
+};
+
+function drawPackedFood(ctx, product, random) {
+  const [spacingX, spacingY, morsel] = packedFood[product.style];
+  const rows = Math.ceil(807/spacingY);
+  for (let pass=0; pass<2; pass++) {
+    for (let row=0; row<rows; row++) {
+      const from = 47-spacingX + spacingX*((row+pass)%2)*.5;
+      for (let x=from; x<745+spacingX; x+=spacingX) {
+        if (pass === 1 && random()<.25) continue;
+        const y=109+row*spacingY+(pass-.5)*spacingY*.44;
+        const size=(pass ? .94 : .87)+random()*.31;
+        ctx.save();
+        ctx.translate(x+(random()-.5)*spacingX*.86,y+(random()-.5)*spacingY*1.46);
+        ctx.rotate(random()*Math.PI*2);
+        ctx.scale(size,size*(.84+random()*.29));
+        morsel(ctx,random,product.palette);
+        ctx.restore();
+      }
+    }
+  }
+  const depth = ctx.createLinearGradient(0,131,0,894);
+  depth.addColorStop(0,'#0000000b');
+  depth.addColorStop(.34,'#fff2cc06');
+  depth.addColorStop(.77,'#4025100c');
+  depth.addColorStop(1,'#4935233d');
+  ctx.fillStyle=depth;
+  ctx.fillRect(0,0,sheetWidth,sheetHeight);
+}
+
+function drawFood(ctx, product, random) {
+  const [base, light, dark] = product.palette;
+  ctx.save();
+  foodOutline(ctx);
+  ctx.clip();
+  const fill = ctx.createRadialGradient(282, 343, 24, 457, 546, 650);
+  fill.addColorStop(0, light);
+  fill.addColorStop(.65, base);
+  fill.addColorStop(1, dark);
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, 0, sheetWidth, sheetHeight);
+
+  if (product.style === 'liquid') {
+    for (let index = 0; index < 95; index++) {
+      const x = 65 + random()*638, y = 148 + random()*742;
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, 12+random()*73);
+      glow.addColorStop(0, index%3 === 0 ? `${light}58` : `${dark}27`);
+      glow.addColorStop(1, `${light}00`);
+      ctx.fillStyle = glow;
+      ctx.fillRect(x-85, y-85, 170, 170);
+    }
+    for (let index = 0; index < 950; index++) {
+      const x = 70 + random()*640, y = 140 + random()*760;
+      const radius = random()**2 * 3 + .18;
+      ctx.fillStyle = index%6 === 0 ? `${light}83` : `${dark}8c`;
+      ctx.beginPath();
+      ctx.ellipse(x,y,radius*1.5,radius,random()*6.28,0,6.29);
+      ctx.fill();
+    }
+  } else drawPackedFood(ctx,product,random);
+  ctx.restore();
+}
+
+function bagTexture(product) {
+  const ctx = sheet(sheetWidth, sheetHeight);
+  const random = makeRandom(product.row * 50047);
+  const film = ctx.createLinearGradient(0, 0, sheetWidth, sheetHeight);
+  film.addColorStop(0, '#dbe4db');
+  film.addColorStop(.32, '#eef0e1');
+  film.addColorStop(.63, '#c0cab8');
+  film.addColorStop(1, '#e4e7d8');
+  ctx.fillStyle = film;
+  ctx.fillRect(0, 0, sheetWidth, sheetHeight);
+  drawFood(ctx, product, random);
+  foodOutline(ctx);
+  ctx.strokeStyle = '#faf7de53';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  const glare = ctx.createLinearGradient(0, 0, sheetWidth, 70);
+  glare.addColorStop(0, '#fff8e72a');
+  glare.addColorStop(.15, '#fffdf478');
+  glare.addColorStop(.31, '#fff8e70a');
+  glare.addColorStop(.81, '#fff8e708');
+  glare.addColorStop(.94, '#fafbf564');
+  glare.addColorStop(1, '#dce5ca25');
+  ctx.fillStyle = glare;
+  ctx.fillRect(8, 0, sheetWidth-16, sheetHeight);
+
+  for (const top of [53, 897]) {
+    const seam = ctx.createLinearGradient(0,top,0,top+72);
+    seam.addColorStop(0, '#f9fbef55');
+    seam.addColorStop(.52, '#f4f8ebcb');
+    seam.addColorStop(1, '#74857534');
+    ctx.fillStyle = seam;
+    ctx.fillRect(21,top,sheetWidth-42,72);
+    for (let stripe = 0; stripe < 14; stripe++) {
+      ctx.fillStyle = stripe%2 ? '#fbfdf25c' : '#667b683b';
+      ctx.fillRect(41,top+7+stripe*4.2,sheetWidth-82,1.25);
+    }
+  }
+
+  for (let fold = 0; fold < 26; fold++) {
+    const top = fold < 13;
+    const x = 68 + random()*635;
+    const y = top ? 108+random()*39 : 901-random()*37;
+    const dy = (17+random()*52) * (top ? 1 : -1);
+    const dx = (random()-.5)*91;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+dx*.13,y+dy*.55,x+dx,y+dy);
+    ctx.strokeStyle = '#fafbec53';
+    ctx.lineWidth = .7 + random()*3.3;
+    ctx.stroke();
+  }
+
+  return ctx.canvas;
+}
+
+function printedBag(bag, product, kind) {
+  const ctx = sheet(sheetWidth,sheetHeight);
+  ctx.drawImage(bag,0,0);
+  drawPanel(ctx,product,kind,false);
+  return ctx.canvas;
+}
+
+function drawCode(ctx, product, kind, x, y, limit, height) {
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#111811';
+  if (kind === 'qr') {
+    const cell = Math.floor(Math.min(limit,height) / 29);
+    const originX = Math.round(x + (limit-cell*29)/2 + 4*cell);
+    const originY = Math.round(y + (height-cell*29)/2 + 4*cell);
+    product.qr.forEach((row, rowIndex) => {
+      [...row].forEach((bit, column) => {
+        if (bit === '1') ctx.fillRect(originX+column*cell,originY+rowIndex*cell,cell,cell);
+      });
+    });
+  } else {
+    const modules = product.bars.reduce((sum, next) => sum + next, 20);
+    const cell = Math.floor(limit / modules);
+    let left = Math.round(x + (limit-cell*modules)/2 + 10*cell);
+    product.bars.forEach((width, index) => {
+      if (index%2 === 0) ctx.fillRect(left,y,width*cell,height);
+      left += width*cell;
+    });
+  }
+}
+
+function labelTitle(ctx, product, x, y, maxWidth) {
+  const words = product.name.split(' ');
+  const lines = [''];
+  ctx.fillStyle = '#17251b';
+  ctx.font = '700 36px Arial';
+  for (const word of words) {
+    const last = lines.at(-1);
+    const next = last ? `${last} ${word}` : word;
+    if (last && ctx.measureText(next).width > maxWidth) lines.push(word);
+    else lines[lines.length-1] = next;
+  }
+  lines.forEach((line,index) => ctx.fillText(line,x,y+index*39,maxWidth));
+  ctx.fillStyle = '#405247';
+  ctx.font = '500 23px Arial';
+  ctx.fillText(product.size,x,y+lines.length*39+1);
+}
+
+function drawPanel(ctx, product, kind, sticker) {
+  const panelWidth = 498, panelHeight = 324;
+  ctx.save();
+  if (sticker) {
+    ctx.scale(ctx.canvas.width/panelWidth,ctx.canvas.height/panelHeight);
+    ctx.fillStyle='#42534172';
+    ctx.beginPath();
+    ctx.roundRect(2,4,panelWidth-3,panelHeight-4,13);
+    ctx.fill();
+    ctx.fillStyle='#fffdf5';
+    ctx.beginPath();
+    ctx.roundRect(2,1,panelWidth-6,panelHeight-9,12);
+    ctx.fill();
+    ctx.strokeStyle='#d1dacb';
+    ctx.lineWidth=2;
+    ctx.stroke();
+    ctx.fillStyle='#e6ecdf';
+    ctx.beginPath();
+    ctx.moveTo(panelWidth-31,panelHeight-8);
+    ctx.quadraticCurveTo(panelWidth-15,panelHeight-21,panelWidth-4,panelHeight-34);
+    ctx.lineTo(panelWidth-8,panelHeight-17);
+    ctx.quadraticCurveTo(panelWidth-10,panelHeight-7,panelWidth-31,panelHeight-8);
+    ctx.fill();
+  } else {
+    ctx.translate(sheetWidth*stickerUV[0],sheetHeight*stickerUV[1]);
+  }
+
+  if (kind === 'qr') {
+    labelTitle(ctx,product,24,118,250);
+    drawCode(ctx,product,kind,275,49,208,207);
+    ctx.textAlign='center';
+    ctx.fillStyle='#405247';
+    ctx.font='600 19px monospace';
+    ctx.fillText(product.serial,379,273);
+  } else {
+    labelTitle(ctx,product,37,71,430);
+    drawCode(ctx,product,kind,19,175,460,70);
+    ctx.textAlign='center';
+    ctx.fillStyle='#405247';
+    ctx.font='600 20px monospace';
+    ctx.fillText(product.serial,249,281);
+  }
+  ctx.restore();
+}
+
+const shadow = sheet(192,192);
+const shadowInk = shadow.createRadialGradient(96,96,5,96,96,96);
+shadowInk.addColorStop(0,'#173c2c70');
+shadowInk.addColorStop(.4,'#173c2c49');
+shadowInk.addColorStop(1,'#173c2c00');
+shadow.fillStyle=shadowInk;
+shadow.fillRect(0,0,192,192);
+
+function bagPoint(product, side, u, v, rise = 0) {
+  const liquid = product.style === 'liquid';
+  const small = product.size === '100 g';
+  const width = liquid ? 1.05 : small ? .95 : 1.13;
+  const height = liquid ? 1.54 : small ? 1.25 : 1.44;
+  const thickness = liquid ? .25 : small ? .19 : .29;
+  const cross = Math.max(0,Math.sin(Math.PI*u)*Math.sin(Math.PI*v));
+  const edge = Math.pow(1-cross, 3);
+  const x = (u-.5)*width*(1-.083*Math.abs(v*2-1)**10);
+  const y = (.5-v)*height*(1-.053*Math.abs(u*2-1)**8) - (small ? .111 : .016);
+  const wrinkle = .012*Math.sin(43*u+7*v)*Math.sin(28*v+4*u)*edge;
+  const z = side*(.008 + thickness*Math.pow(cross,.73) + wrinkle*Math.pow(cross,.24) + rise);
+  return [x,y,z];
+}
+
+function unitNormal(point, side, u, v) {
+  const a = point(Math.max(0,u-.001),v), b = point(Math.min(1,u+.001),v);
+  const c = point(u,Math.max(0,v-.001)), d = point(u,Math.min(1,v+.001));
+  const x = b.map((value,i) => value-a[i]);
+  const y = d.map((value,i) => value-c[i]);
+  const normal = [x[2]*y[1]-x[1]*y[2],x[0]*y[2]-x[2]*y[0],x[1]*y[0]-x[0]*y[1]];
+  const length = Math.hypot(...normal) || 1;
+  return normal.map(value => side*value/length);
+}
+
+function makeMesh(point, normal, steps, uvRange = [0,0,1,1]) {
+  const data = [];
+  function vertex(s,t) {
+    const u = uvRange[0]+(uvRange[2]-uvRange[0])*s;
+    const v = uvRange[1]+(uvRange[3]-uvRange[1])*t;
+    data.push(...point(u,v),...normal(u,v),s,t);
+  }
+  for (let row = 0; row < steps; row++) {
+    for (let col = 0; col < steps; col++) {
+      const u = col/steps, v = row/steps, right = (col+1)/steps, bottom = (row+1)/steps;
+      vertex(u,v); vertex(u,bottom); vertex(right,v);
+      vertex(right,v); vertex(u,bottom); vertex(right,bottom);
+    }
+  }
+  return new Float32Array(data);
+}
+
+function compile(gl, type, code) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader,code);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+  return shader;
+}
+
+function renderer(canvas, product, startAngle) {
+  const gl = canvas.getContext('webgl', {alpha:true, antialias:true});
+  if (!gl) return null;
+  const program = gl.createProgram();
+  gl.attachShader(program,compile(gl,gl.VERTEX_SHADER,vertexShader));
+  gl.attachShader(program,compile(gl,gl.FRAGMENT_SHADER,fragmentShader));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const attributes = ['aPosition','aNormal','aUV'].map(name => gl.getAttribLocation(program,name));
+  attributes.forEach(location => gl.enableVertexAttribArray(location));
+  const rotation = gl.getUniformLocation(program,'uAngle');
+  const cameraScale = gl.getUniformLocation(program,'uScale');
+  const material = gl.getUniformLocation(program,'uMaterial');
+  let yaw = startAngle;
+  let pitch = .14;
+  let pendingFrame = 0;
+  let lastProduct;
+  let lastMode;
+  let bag;
+  let parts = [];
+
+  function texture(image) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  function part(mesh, type) {
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
+    return {buffer, count:mesh.length/8, type, tex:null};
+  }
+
+  const floor = part(makeMesh((u,v)=>[(u-.5)*1.67,-.784,(v-.5)*.98],()=>[0,1,0],1),2);
+  floor.tex = texture(shadow.canvas);
+
+  function draw() {
+    pendingFrame = 0;
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (!width || !height || !parts.length) return;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1,2);
+    const pixelsX = Math.round(width*pixelRatio), pixelsY = Math.round(height*pixelRatio);
+    if (canvas.width !== pixelsX || canvas.height !== pixelsY) {
+      canvas.width = pixelsX;
+      canvas.height = pixelsY;
+    }
+    gl.viewport(0,0,pixelsX,pixelsY);
+    gl.clearColor(0,0,0,0);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const scale = Math.min(3.02,(width/height)*3.45);
+    gl.uniform2f(rotation,yaw,pitch);
+    gl.uniform2f(cameraScale,scale*height/width,scale);
+    for (const object of [floor, ...parts]) {
+      if (!object.tex) continue;
+      gl.depthMask(object.type !== 2);
+      gl.uniform1f(material,object.type);
+      gl.bindBuffer(gl.ARRAY_BUFFER,object.buffer);
+      gl.vertexAttribPointer(attributes[0],3,gl.FLOAT,false,32,0);
+      gl.vertexAttribPointer(attributes[1],3,gl.FLOAT,false,32,12);
+      gl.vertexAttribPointer(attributes[2],2,gl.FLOAT,false,32,24);
+      gl.bindTexture(gl.TEXTURE_2D,object.tex);
+      gl.drawArrays(gl.TRIANGLES,0,object.count);
+    }
+    gl.depthMask(true);
+  }
+
+  function update() {
+    if (!pendingFrame) pendingFrame = requestAnimationFrame(draw);
+  }
+
+  function change(nextProduct, nextMode) {
+    if (nextProduct === lastProduct && nextMode === lastMode) return;
+    if (nextProduct !== lastProduct) {
+      parts.forEach(item => { gl.deleteTexture(item.tex); gl.deleteBuffer(item.buffer); });
+      const front = (u,v) => bagPoint(nextProduct,1,u,v);
+      const back = (u,v) => bagPoint(nextProduct,-1,u,v);
+      const sticker = (u,v) => bagPoint(nextProduct,1,u,v,.009);
+      parts = [
+        part(makeMesh(back,(u,v)=>unitNormal(back,-1,u,v),46),0),
+        part(makeMesh(front,(u,v)=>unitNormal(front,1,u,v),46),0),
+        part(makeMesh(sticker,(u,v)=>unitNormal(sticker,1,u,v),28,stickerUV),1),
+      ];
+      bag = bagTexture(nextProduct);
+      parts[0].tex = texture(bag);
+    }
+    gl.deleteTexture(parts[1].tex);
+    gl.deleteTexture(parts[2].tex);
+    const [medium, type] = nextMode.split('-');
+    parts[1].tex = texture(medium === 'print' ? printedBag(bag,nextProduct,type) : bag);
+    parts[2].tex = null;
+    if (medium === 'sticker') {
+      const decal = sheet(498,324);
+      drawPanel(decal,nextProduct,type,true);
+      parts[2].tex = texture(decal.canvas);
+    }
+    lastProduct = nextProduct;
+    lastMode = nextMode;
+    update();
+  }
+
+  let drag;
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    drag = {id:event.pointerId, x:event.clientX, y:event.clientY};
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    yaw += (event.clientX-drag.x)*.011;
+    pitch = Math.max(-.8,Math.min(.9,pitch+(event.clientY-drag.y)*.009));
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    update();
+  });
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) {
+    canvas.addEventListener(event,()=>{drag = null;});
+  }
+  canvas.addEventListener('keydown',event=>{
+    if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    yaw += (Number(event.key === 'ArrowRight')-Number(event.key === 'ArrowLeft'))*.16;
+    pitch = Math.max(-.8,Math.min(.9,pitch+(Number(event.key === 'ArrowDown')-Number(event.key === 'ArrowUp'))*.12));
+    update();
+  });
+  new ResizeObserver(update).observe(canvas);
+  change(product,mode);
+  return change;
+}
+
+const models = products.slice(0,3).map((initial,index) => {
+  const card = modelTemplate.content.firstElementChild.cloneNode(true);
+  const canvas = card.querySelector('canvas');
+  const select = card.querySelector('select');
+  const size = card.querySelector('.size');
+  select.setAttribute('aria-label',`Producto ${index+1}`);
+  canvas.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight ArrowUp ArrowDown');
+  select.replaceChildren(...products.map(product=>new Option(product.name,product.serial)));
+  select.value = initial.serial;
+  gallery.append(card);
+  let render = null;
+  try { render = renderer(canvas,initial,[-.13,.12,-.10][index]); }
+  catch (error) { console.error(error); }
+  if (!render) {
+    const message=document.createElement('p');
+    message.className='error';
+    message.textContent='Este navegador no pudo abrir el modelo 3D.';
+    canvas.replaceWith(message);
+  }
+  function sync() {
+    const selected = products.find(product=>product.serial === select.value);
+    const active = options.find(button=>button.dataset.mode === mode);
+    canvas.setAttribute('aria-label',`${selected.name}, ${selected.size}. ${active.textContent}.`);
+    size.textContent=selected.size;
+    render?.(selected,mode);
+  }
+  select.addEventListener('change',sync);
+  sync();
+  return sync;
+});
+
+for (const button of options) {
+  button.addEventListener('click',()=>{
+    mode=button.dataset.mode;
+    options.forEach(option=>option.setAttribute('aria-pressed',String(option === button)));
+    models.forEach(update=>update());
+  });
+}
+
+</script>
+</body>
+</html>

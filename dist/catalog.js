@@ -1,0 +1,5 @@
+export const stationProducts=[{"code":"PD-001","name":"Salsa acevichada","presentation":"500 mL","count":5},{"code":"PD-002","name":"Ligera de pesto","presentation":"500 mL","count":0},{"code":"PD-003","name":"Arroz integral","presentation":"100 g","count":0},{"code":"PD-004","name":"Salsa anticuchera","presentation":"500 mL","count":0},{"code":"PD-005","name":"Choclo cocido","presentation":"500 g","count":0},{"code":"PD-006","name":"Quinua perlada cocida","presentation":"600 g","count":0},{"code":"PD-007","name":"Camote rostizado","presentation":"250 g","count":0},{"code":"PD-008","name":"Arroz de sushi","presentation":"100 g","count":0},{"code":"PD-009","name":"Champiñones salteados","presentation":"200 g","count":0},{"code":"PD-010","name":"Papa cocktail cocida","presentation":"250 g","count":0}];
+export function examplePlan(date){
+  const order="OP-QR-"+date.replaceAll("-","");
+  return stationProducts.map(p=>[date,order,p.code,p.name,p.presentation,"bolsa",p.count]);
+}

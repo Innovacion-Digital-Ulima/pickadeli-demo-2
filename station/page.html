@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f6ee">
+<title>Estación de recepción 3D · Pickadeli</title>
+<style>
+/* STYLES */
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="frame mast-inner">
+    <a class="brand" href="/"><span class="brand-icon" aria-hidden="true">P</span>Pickadeli</a>
+    <nav class="site-nav" aria-label="Secciones">
+      <a href="/?vista=plan">Plan</a><a href="/">Recepción</a><a href="/?vista=coordinacion">Coordinación</a><a href="/estacion" aria-current="page">Estación 3D</a><a href="/etiquetas">Etiquetas</a>
+    </nav>
+  </div>
+</header>
+<main class="frame" id="inicio">
+  <div class="intro">
+    <h1>Estación de recepción<span class="dot">.</span></h1>
+  </div>
+  <div class="layout">
+    <section class="viewer" aria-label="Estación de recepción en tres dimensiones">
+      <div class="stage-head">
+        <div class="scene-switch" role="group" aria-label="Estado de la estación">
+          <button type="button" data-state="empty" aria-pressed="false">Puesto vacío</button>
+          <button type="button" data-state="register" aria-pressed="true">Jaba en registro</button>
+        </div>
+        <label class="fields"><input id="fields" type="checkbox"> <span>Campos visuales</span></label>
+      </div>
+      <div class="controls" id="controls" hidden>
+        <div class="control-options">
+          <label for="bin">Jaba <select id="bin"></select></label>
+          <label for="sku">Producto <select id="sku"></select></label>
+          <label for="mark">Marcado <select id="mark"></select></label>
+          <label for="occlusion">Visibilidad <select id="occlusion"><option value="clear">Dos cámaras</option><option value="top">Superior tapada</option><option value="both">Ambas tapadas</option></select></label>
+        </div>
+        <div class="control-actions">
+          <button id="addItem" class="action primary" type="button">Meter bolsa</button>
+          <button id="removeItem" class="action" type="button">Retirar</button>
+          <button id="noCross" class="action" type="button">Pasar por encima</button>
+        </div>
+      </div>
+      <p id="stationNotice" class="station-notice" hidden><a href="/?vista=plan">Abrir un plan</a> para registrar bolsas.</p>
+      <div class="stage" id="stage">
+        <canvas id="scene" tabindex="0" aria-label="Estación 3D. Arrastra o usa las flechas para girar. Usa más y menos para acercarte."></canvas>
+        <span class="stage-tag" id="stageTag"><span></span> Estación vacía</span>
+        <span class="anchor anchor-a" id="anchorA" aria-hidden="true">A</span>
+        <span class="anchor anchor-b" id="anchorB" aria-hidden="true">B</span>
+        <span class="anchor anchor-c" id="anchorC" aria-hidden="true">C</span>
+        <span id="screenOverlay" aria-hidden="true">LISTO</span>
+        <span class="drag-hint">Arrastra para girar</span>
+        <p id="error" class="error" hidden>Abre este archivo HTML en un navegador con WebGL para usar el modelo 3D.</p>
+      </div>
+      <div class="stage-foot">
+        <div class="views" role="group" aria-label="Ángulo de la escena">
+          <button type="button" data-view="perspective" aria-pressed="true">Perspectiva</button>
+          <button type="button" data-view="operator" aria-pressed="false">Operario</button>
+          <button type="button" data-view="top" aria-pressed="false">Vista superior</button>
+          <button type="button" data-view="mouth" aria-pressed="false">Abertura</button>
+        </div>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button type="button" id="minus" aria-label="Alejar">−</button>
+          <button type="button" id="plus" aria-label="Acercar">+</button>
+        </div>
+      </div>
+    </section>
+    <aside class="side">
+      <section class="monitor" aria-labelledby="monitorTitle">
+        <div class="monitor-head"><h2 id="monitorTitle">Pantalla del operario</h2><span class="status" id="monitorStatus">Disponible</span></div>
+        <div id="screenInfo" class="screen-info" aria-live="polite" aria-atomic="true">
+          <p class="screen-id" id="screenId">JABA <strong>—</strong></p>
+          <div class="readout">
+            <div>
+              <p class="product-name" id="productName">Esperando jaba</p>
+              <span class="product-sub" id="productSub">Colócala en la zona verde.</span>
+            </div>
+            <div class="count"><strong id="count">00</strong><span>bolsas registradas</span></div>
+          </div>
+          <dl class="scale-readout">
+            <div><dt>Peso sin jaba</dt><dd id="netWeight">—</dd></div>
+            <div><dt>Peso en balanza</dt><dd id="grossWeight">0,000 kg</dd></div>
+          </dl>
+          <dl id="inventory" class="inventory" hidden></dl>
+          <p class="monitor-caption" id="monitorCaption"></p>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <footer class="foot"><p>Medidas, peso y lecturas simulados.</p></footer>
+</main>
+<script type="module">
+/* CRATE */
+/* SCENE */
+/* POUCHES */
+/* INTERACTION */
+</script>
+</body>
+</html>

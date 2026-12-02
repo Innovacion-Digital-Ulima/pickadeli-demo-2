@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1795564800000,
+      "tag": "0000_recepcion_compartida",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796169600000,
+      "tag": "0001_espacios_demo",
+      "breakpoints": true
+    }
+  ]
+}

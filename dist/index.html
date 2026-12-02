@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#163126">
+  <meta name="description" content="Plan de producción, recepción y decisiones de almacén.">
+  <title>Recepción · Pickadeli</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir al contenido</a>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="identity"><span class="brand-mark" aria-hidden="true">P</span><span class="wordmark">Pickadeli<span>.</span></span></div>
+      <nav class="nav" aria-label="Almacén">
+        <button class="nav-item" type="button" data-section="planning"><span data-icon="calendar"></span>Plan de producción</button>
+        <button class="nav-item" type="button" data-section="receipt" aria-current="page"><span data-icon="inbox"></span>Recepción</button>
+        <button class="nav-item" type="button" data-section="coordination"><span data-icon="check"></span>Coordinación</button>
+        <a class="nav-item" href="/estacion"><span data-icon="camera"></span>Estación 3D</a>
+        <a class="nav-item" href="/etiquetas"><span data-icon="file"></span>Etiquetas 3D</a>
+      </nav>
+      <div class="operator"><span class="avatar" aria-hidden="true">E</span><div><strong>Encargado</strong><small>Almacén y picking</small></div></div>
+    </aside>
+    <main id="main" class="shell">
+      <header class="page-head">
+        <div>
+          <p class="date-line"><span data-icon="calendar"></span><span id="activeDate"></span></p>
+          <h1 id="pageTitle">Recepción de productos</h1>
+        </div>
+        <div class="page-actions" id="pageActions"></div>
+      </header>
+      <section class="order-line" id="orderLine" aria-label="Orden activa" hidden>
+        <div id="planMeta" class="plan-meta"></div>
+        <section class="overview" aria-label="Resumen de la orden" id="overview"></section>
+      </section>
+      <div class="work-area" id="workArea">
+        <section class="register" aria-labelledby="boardTitle">
+          <div class="register-top">
+            <div><h2 id="boardTitle">Productos del cierre</h2><p id="boardMeta"></p></div>
+            <div class="register-utility" id="registerUtility"></div>
+          </div>
+          <div id="workspace"></div>
+        </section>
+        <aside class="inspection" id="inspection" aria-label="Detalle del producto seleccionado"></aside>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="dialog" class="modal" aria-labelledby="dialogTitle"></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

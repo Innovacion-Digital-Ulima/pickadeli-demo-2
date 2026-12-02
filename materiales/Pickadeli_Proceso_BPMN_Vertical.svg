@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="2080" viewBox="0 0 1260 2080">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#315e50"/></marker></defs>
+<rect width="1260" height="2080" fill="#fbfcfa"/>
+<text x="30" y="40" text-anchor="start" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#20382f"><tspan x="30" dy="0">PICKADELI · Pedidos, producción y despacho</tspan></text>
+<text x="30" y="72" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#596d64"><tspan x="30" dy="0">BPMN general · lectura de arriba hacia abajo · proceso actual y oportunidad de demo</tspan></text>
+<rect x="30" y="100" width="200" height="1910" fill="#ffffff" stroke="#c6d5cd"/>
+<rect x="30" y="100" width="200" height="60" fill="#dfece2" stroke="#c6d5cd"/>
+<text x="130" y="137" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#20382f"><tspan x="130" dy="0">Tiendas</tspan></text>
+<rect x="230" y="100" width="200" height="1910" fill="#f2f7f3" stroke="#c6d5cd"/>
+<rect x="230" y="100" width="200" height="60" fill="#dfece2" stroke="#c6d5cd"/>
+<text x="330" y="126" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#20382f"><tspan x="330" dy="0">Yamile</tspan><tspan x="330" dy="22">Coordinación</tspan></text>
+<rect x="430" y="100" width="200" height="1910" fill="#ffffff" stroke="#c6d5cd"/>
+<rect x="430" y="100" width="200" height="60" fill="#dfece2" stroke="#c6d5cd"/>
+<text x="530" y="126" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#20382f"><tspan x="530" dy="0">Almacén</tspan><tspan x="530" dy="22">Picking</tspan></text>
+<rect x="630" y="100" width="200" height="1910" fill="#f2f7f3" stroke="#c6d5cd"/>
+<rect x="630" y="100" width="200" height="60" fill="#dfece2" stroke="#c6d5cd"/>
+<text x="730" y="126" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#20382f"><tspan x="730" dy="0">Cocina</tspan><tspan x="730" dy="22">Pastelería</tspan></text>
+<rect x="830" y="100" width="200" height="1910" fill="#ffffff" stroke="#c6d5cd"/>
+<rect x="830" y="100" width="200" height="60" fill="#dfece2" stroke="#c6d5cd"/>
+<text x="930" y="126" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#20382f"><tspan x="930" dy="0">Auxiliar</tspan><tspan x="930" dy="22">Registro</tspan></text>
+<rect x="1030" y="100" width="200" height="1910" fill="#f2f7f3" stroke="#c6d5cd"/>
+<rect x="1030" y="100" width="200" height="60" fill="#dfece2" stroke="#c6d5cd"/>
+<text x="1130" y="137" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#20382f"><tspan x="1130" dy="0">Despacho</tspan></text>
+<path d="M130,209 L130,232" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M130,209 L130,232" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M130,292 L130,312 L330,312 L330,330" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M130,292 L130,312 L330,312 L330,330" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M330,398 L330,416 L530,416 L530,430" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M330,398 L330,416 L530,416 L530,430" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M530,490 L530,523" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M530,490 L530,523" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M507,546 L330,546 L330,590" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M507,546 L330,546 L330,590" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<text x="416" y="535" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#315e50"><tspan x="416" dy="0">Sí</tspan></text>
+<path d="M330,658 L330,696 L507,696" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M330,658 L330,696 L507,696" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M553,546 L610,546 L610,696 L553,696" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M553,546 L610,546 L610,696 L553,696" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<text x="589" y="533" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#315e50"><tspan x="589" dy="0">No</tspan></text>
+<path d="M530,719 L530,728 L330,728 L330,739" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M530,719 L530,728 L330,728 L330,739" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M330,807 L330,827 L530,827 L530,844" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M330,807 L330,827 L530,827 L530,844" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M530,912 L530,926 L730,926 L730,940" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M530,912 L530,926 L730,926 L730,940" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M730,1008 L730,1026 L530,1026 L530,1040" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M730,1008 L730,1026 L530,1026 L530,1040" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M530,1116 L530,1137" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M530,1116 L530,1137" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M553,1160 L930,1160 L930,1200" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M553,1160 L930,1160 L930,1200" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M1012,1244 L1020,1244 L1020,1680 Q1006,1688 1020,1696 L1020,1782 Q1006,1790 1020,1798 L1020,1910 L553,1910" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M1012,1244 L1020,1244 L1020,1680 Q1006,1688 1020,1696 L1020,1782 Q1006,1790 1020,1798 L1020,1910 L553,1910" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M530,1183 L530,1237" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M530,1183 L530,1237" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M530,1283 L530,1320" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M530,1283 L530,1320" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<text x="551" y="1307" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#315e50"><tspan x="551" dy="0">Sí</tspan></text>
+<path d="M448,1350 L330,1350 L330,1420" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M448,1350 L330,1350 L330,1420" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M330,1488 L330,1546 L507,1546" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M330,1488 L330,1546 L507,1546" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M553,1260 L620,1260 L620,1546 L553,1546" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M553,1260 L620,1260 L620,1546 L553,1546" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<text x="590" y="1248" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#315e50"><tspan x="590" dy="0">No</tspan></text>
+<path d="M530,1569 L530,1595" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M530,1569 L530,1595" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M530,1663 L530,1688 L1130,1688 L1130,1710" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M530,1663 L530,1688 L1130,1688 L1130,1710" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M1130,1778 L1130,1790 L130,1790 L130,1810" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M1130,1778 L1130,1790 L130,1790 L130,1810" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M130,1878 L130,1910 L507,1910" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M130,1878 L130,1910 L507,1910" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M530,1933 L530,1955" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M530,1933 L530,1955" fill="none" stroke="#315e50" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M448,1078 L414,1078" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M448,1078 L414,1078" fill="none" stroke="#315e50" stroke-width="2.2" stroke-dasharray="5 5"/>
+<path d="M248,1454 L214,1454" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M248,1454 L214,1454" fill="none" stroke="#315e50" stroke-width="2.2" stroke-dasharray="5 5"/>
+<path d="M930,1288 L930,1320" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M930,1288 L930,1320" fill="none" stroke="#315e50" stroke-width="2.2" stroke-dasharray="5 5"/>
+<path d="M930,1405 L930,1454" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M930,1405 L930,1454" fill="none" stroke="#315e50" stroke-width="2.2" stroke-dasharray="5 5"/>
+<path d="M930,1519 L930,1543" fill="none" stroke="#fbfcfa" stroke-width="7"/>
+<path d="M930,1519 L930,1543" fill="none" stroke="#315e50" stroke-width="2.2" stroke-dasharray="5 5"/>
+<path d="M860 1470 A70 15 0 0 1 1000 1470 L1000 1510 A70 15 0 0 1 860 1510 Z" fill="#ecf4ed" stroke="#658573" stroke-width="1.6"/><ellipse cx="930" cy="1470" rx="70" ry="15" fill="#ecf4ed" stroke="#658573" stroke-width="1.6"/>
+<text x="930" y="1494" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#20382f"><tspan x="930" dy="0">Kardex</tspan><tspan x="930" dy="18">movimientos y saldos</tspan></text>
+<circle cx="130.0" cy="194.0" r="15" fill="white" stroke="#315e50" stroke-width="2"/>
+<text x="156.0" y="199.0" text-anchor="start" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#20382f"><tspan x="156.0" dy="0">Inicio</tspan></text>
+<rect x="48" y="232" width="164" height="60" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="130.0" y="257.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="130.0" dy="0">Enviar pedidos</tspan><tspan x="130.0" dy="20">de las tiendas</tspan></text>
+<rect x="248" y="330" width="164" height="68" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="330.0" y="359.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="330.0" dy="0">Consolidar pedidos</tspan><tspan x="330.0" dy="20">en Excel</tspan></text>
+<rect x="448" y="430" width="164" height="60" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="455.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="530.0" dy="0">Verificar stock</tspan><tspan x="530.0" dy="20">con Yamile</tspan></text>
+<path d="M530.0,523 L553,546.0 L530.0,569 L507,546.0 Z" fill="#e6f0e7" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="553.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="23" font-weight="600" fill="#20382f"><tspan x="530.0" dy="0">X</tspan></text>
+<rect x="248" y="590" width="164" height="68" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="330.0" y="619.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="330.0" dy="0">Coordinar Compras</tspan><tspan x="330.0" dy="20">y disponibilidad</tspan></text>
+<path d="M530.0,673 L553,696.0 L530.0,719 L507,696.0 Z" fill="#e6f0e7" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="703.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="23" font-weight="600" fill="#20382f"><tspan x="530.0" dy="0">X</tspan></text>
+<rect x="248" y="739" width="164" height="68" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="330.0" y="758.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="330.0" dy="0">Planificar en</tspan><tspan x="330.0" dy="20">Restaurant y</tspan><tspan x="330.0" dy="20">emitir hojas</tspan></text>
+<rect x="448" y="844" width="164" height="68" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="873.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="530.0" dy="0">Seleccionar y</tspan><tspan x="530.0" dy="20">entregar insumos</tspan></text>
+<rect x="648" y="940" width="164" height="68" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="730.0" y="979.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="730.0" dy="0">Elaborar productos</tspan></text>
+<rect x="448" y="1040" width="164" height="76" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="1063.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#20382f"><tspan x="530.0" dy="0">Recibir productos</tspan><tspan x="530.0" dy="20">progresivamente;</tspan><tspan x="530.0" dy="20">contar y verificar</tspan></text>
+<path d="M530.0,1137 L553,1160.0 L530.0,1183 L507,1160.0 Z" fill="#e6f0e7" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="1167.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="23" font-weight="600" fill="#20382f"><tspan x="530.0" dy="0">+</tspan></text>
+<rect x="848" y="1200" width="164" height="88" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="930.0" y="1219.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#20382f"><tspan x="930.0" dy="0">Registrar cocinados,</tspan><tspan x="930.0" dy="20">transferencias y</tspan><tspan x="930.0" dy="20">salidas en sistema</tspan><tspan x="930.0" dy="20">o archivo</tspan></text>
+<path d="M530.0,1237 L553,1260.0 L530.0,1283 L507,1260.0 Z" fill="#e6f0e7" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="1267.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="23" font-weight="600" fill="#20382f"><tspan x="530.0" dy="0">X</tspan></text>
+<rect x="448" y="1320" width="164" height="60" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="1345.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="530.0" dy="0">Verificar y comunicar</tspan><tspan x="530.0" dy="20">la diferencia</tspan></text>
+<rect x="248" y="1420" width="164" height="68" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="330.0" y="1449.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="330.0" dy="0">Decidir y coordinar</tspan><tspan x="330.0" dy="20">el ajuste aprobado</tspan></text>
+<path d="M530.0,1523 L553,1546.0 L530.0,1569 L507,1546.0 Z" fill="#e6f0e7" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="1553.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="23" font-weight="600" fill="#20382f"><tspan x="530.0" dy="0">X</tspan></text>
+<rect x="448" y="1595" width="164" height="68" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="1624.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="530.0" dy="0">Preparar jabas</tspan><tspan x="530.0" dy="20">según pedido</tspan></text>
+<rect x="1048" y="1710" width="164" height="68" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="1130.0" y="1739.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="1130.0" dy="0">Transportar productos</tspan><tspan x="1130.0" dy="20">en frío</tspan></text>
+<rect x="48" y="1810" width="164" height="68" rx="11" fill="white" stroke="#315e50" stroke-width="1.8"/>
+<text x="130.0" y="1839.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#20382f"><tspan x="130.0" dy="0">Verificar recepción</tspan><tspan x="130.0" dy="20">y confirmar</tspan></text>
+<path d="M530.0,1887 L553,1910.0 L530.0,1933 L507,1910.0 Z" fill="#e6f0e7" stroke="#315e50" stroke-width="1.8"/>
+<text x="530.0" y="1917.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="23" font-weight="600" fill="#20382f"><tspan x="530.0" dy="0">+</tspan></text>
+<circle cx="530.0" cy="1970.0" r="15" fill="white" stroke="#315e50" stroke-width="4"/>
+<text x="556.0" y="1975.0" text-anchor="start" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#20382f"><tspan x="556.0" dy="0">Fin</tspan></text>
+<text x="529" y="512" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#20382f"><tspan x="529" dy="0">¿Faltan insumos?</tspan></text>
+<text x="528" y="1218" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#20382f"><tspan x="528" dy="0">¿Riesgo o diferencia?</tspan></text>
+<text x="744" y="1146" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#596d64"><tspan x="744" dy="0">Registro en paralelo</tspan></text>
+<rect x="248" y="1034" width="164" height="99" fill="#fff6df" stroke="none"/>
+<path d="M257,1034 L248,1034 L248,1133 L257,1133" fill="none" stroke="#bf9448" stroke-width="2"/>
+<text x="258" y="1053" text-anchor="start" font-family="Arial, sans-serif" font-size="13.2" font-weight="400" fill="#20382f"><tspan x="258" dy="0">DEMO propuesta:</tspan><tspan x="258" dy="18">captura única en</tspan><tspan x="258" dy="18">recepción; registro a</tspan><tspan x="258" dy="18">sustituir por confirmar</tspan></text>
+<rect x="48" y="1400" width="164" height="172" fill="#f5f8f4" stroke="none"/>
+<path d="M57,1400 L48,1400 L48,1572 L57,1572" fill="none" stroke="#8da797" stroke-width="2"/>
+<text x="58" y="1419" text-anchor="start" font-family="Arial, sans-serif" font-size="13.2" font-weight="400" fill="#20382f"><tspan x="58" dy="0">Yamile decide:</tspan><tspan x="58" dy="18">• adicional, solo</tspan><tspan x="58" dy="18">  si es viable; o</tspan><tspan x="58" dy="18">• reducir/reprogramar.</tspan><tspan x="58" dy="18"></tspan><tspan x="58" dy="18">Si hay adicional,</tspan><tspan x="58" dy="18">Cocina elabora y</tspan><tspan x="58" dy="18">Almacén recibe y verifica.</tspan></text>
+<rect x="848" y="1320" width="164" height="85" fill="#f5f8f4" stroke="none"/>
+<path d="M857,1320 L848,1320 L848,1405 L857,1405" fill="none" stroke="#8da797" stroke-width="2"/>
+<text x="858" y="1339" text-anchor="start" font-family="Arial, sans-serif" font-size="13.2" font-weight="400" fill="#20382f"><tspan x="858" dy="0">El registro puede ser</tspan><tspan x="858" dy="18">al final o al día siguiente.</tspan><tspan x="858" dy="18">No es requisito previo</tspan><tspan x="858" dy="18">para despachar.</tspan></text>
+<rect x="844" y="1543" width="166" height="136" fill="#f5f8f4" stroke="none"/>
+<path d="M853,1543 L844,1543 L844,1679 L853,1679" fill="none" stroke="#8da797" stroke-width="2"/>
+<text x="854" y="1562" text-anchor="start" font-family="Arial, sans-serif" font-size="13.2" font-weight="400" fill="#20382f"><tspan x="854" dy="0">Control de inventario</tspan><tspan x="854" dy="18">separado: Almacén /</tspan><tspan x="854" dy="18">Cámaras contrasta</tspan><tspan x="854" dy="18">conteo físico, sustenta</tspan><tspan x="854" dy="18">diferencias y regulariza</tspan><tspan x="854" dy="18">Kardex. Registra mermas.</tspan></text>
+<text x="30" y="2040" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#596d64"><tspan x="30" dy="0">Modelo general según entrevistas y AS-IS; roles y secuencia a validar.</tspan></text>
+<text x="30" y="2066" text-anchor="start" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#6b7c72"><tspan x="30" dy="0">X: alternativa · +: paralelo · trazos discontinuos: asociación de información · puentes: cruce sin conexión.</tspan></text>
+</svg>

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff5f0">
+<title>Jaba para recepción · Pickadeli</title>
+<style>
+:root{font-family:"Inter","Segoe UI",sans-serif;color:#172822;background:#fff5f0;--line:#d1ded4;--paper:#fff;--ink:#172822;--mute:#52675d;--green:#20c161;--yellow:#f3fd2a;--blue:#7ccef8}
+*{box-sizing:border-box}body{margin:0}a,button{color:inherit}button{font:inherit;font-size:.88rem;font-weight:650;cursor:pointer}button:focus-visible,canvas:focus-visible{outline:3px solid #176f49;outline-offset:3px}h1,h2,p,dl,dd{margin:0}
+.wrap{width:min(1480px,100%);margin:auto;padding:0 max(23px,4.2vw) 28px}
+.top{min-height:66px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2dcd4}
+.brand{font-size:1.53rem;font-weight:750;letter-spacing:-.07em;display:flex;align-items:center;gap:9px}.brandmark{background:var(--yellow);color:#173522;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;font-size:.9rem;letter-spacing:-.04em}
+.utility{display:flex;align-items:center;gap:12px}.print{font-size:.8rem;font-weight:560;color:var(--mute)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 13px;line-height:1.2}.btn:hover{background:#edf7ef}.btn-dark{color:#fff;background:#142a21;border-color:#142a21}.btn-dark:hover{background:#27533d}
+.intro{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:31px 0 24px}.intro h1{font-size:clamp(2.2rem,4.8vw,4.6rem);letter-spacing:-.085em;line-height:.99;font-weight:690}.intro p{margin-top:10px;color:var(--mute);font-size:1rem;line-height:1.45}.measure{padding:10px 13px;border:1px solid #d9d5c9;background:#fafae5;border-radius:8px;font-size:.88rem;font-weight:680;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,290px);gap:18px;align-items:start}.viewer,.panel{background:var(--paper);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.toolbar,.caption{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px}.toolbar{border-bottom:1px solid var(--line)}.views,.zoom{display:flex;gap:6px;flex-wrap:wrap}.view{background:#fff;border:1px solid transparent;border-radius:7px;padding:8px 11px}.view:hover{background:#f1f7f2}.view[aria-pressed="true"]{background:#daf6e5;border-color:#8bd8aa;color:#183e28}.zoom btn{min-width:32px}.zoom .btn{padding:6px 10px;font-size:1.12rem;line-height:1}
+.stage{position:relative;height:clamp(335px,54vw,565px);background:linear-gradient(160deg,#eef8f1,#e6f0e8)}.stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}.stage canvas:active{cursor:grabbing}.stage canvas:focus-visible{outline-offset:-4px}
+.leg{position:absolute;top:14px;left:16px;padding:5px 8px;background:#f8fbf8;border:1px solid #d4e3d6;border-radius:5px;font-size:.77rem;font-weight:630;pointer-events:none}
+.axis{position:absolute;bottom:15px;left:17px;font-size:.76rem;color:#455b51;pointer-events:none;font-variant-numeric:tabular-nums}
+.caption{border-top:1px solid var(--line);font-size:.8rem;color:var(--mute);line-height:1.45}.caption span:last-child{white-space:nowrap}.panel{padding:18px}.panel h2{font-size:1.15rem;letter-spacing:-.035em;margin-bottom:16px}.panel dl div{padding:10px 0;border-top:1px solid #e5ede8}.panel dt{font-size:.78rem;color:var(--mute);margin-bottom:3px}.panel dd{font-size:.94rem;font-weight:650}.qrinfo{margin-top:15px}.marker{display:flex;gap:8px;align-items:center;font-size:.9rem;font-weight:700}.chip{display:grid;place-items:center;height:24px;width:24px;border-radius:5px;font-weight:750;font-size:.72rem;background:var(--yellow)}.chip.side{background:var(--blue)}.qrinfo p,.note{font-size:.84rem;line-height:1.45;color:var(--mute);margin-top:6px}.note{border-top:1px solid #e5ede8;padding-top:12px;margin-top:16px}.error{position:absolute;inset:30% 12%;text-align:center;color:#672b13}
+.view-detail{background:#f1f7e4;border-color:#d1e3b6}.care{margin-top:16px;padding:10px 11px;border:1px solid #d1ded4;border-radius:8px;background:#f2f8f3}.care h3{margin:0;font-size:.9rem}.care p{margin-top:6px;font-size:.84rem;line-height:1.45;color:var(--mute)}
+@media(max-width:950px){.layout{grid-template-columns:minmax(0,1fr) minmax(205px,232px)}.stage{height:clamp(335px,65vw,495px)}}
+@media(max-width:680px){.wrap{padding-inline:12px}.layout{grid-template-columns:1fr;gap:12px}.top{min-height:55px}.intro{padding:24px 0 15px;align-items:start;gap:8px;flex-wrap:wrap}.intro p{font-size:.9rem}.measure{padding:5px 8px;font-size:.76rem}.print{display:none}.toolbar,.caption{padding:9px}.view,.btn{font-size:.78rem;padding:7px 8px}.views,.zoom{gap:2px}.stage{height:clamp(330px,84vw,420px)}.caption span:last-child{display:none}}
+@media(min-width:681px){.stage{height:clamp(355px,calc(100dvh - 308px),565px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<div class="brand"><span class="brandmark" aria-hidden="true">P</span>Pickadeli</div>
+<div class="utility"><span class="print">Modelo conceptual</span><button id="export" class="btn btn-dark" type="button">Descargar modelo GLB</button></div>
+</header>
+<main>
+<div class="intro"><div><h1>Jaba para recepción</h1><p>QR integrado durante el moldeo y número grabado en el plástico.</p></div><span class="measure">600 × 400 × 210 mm</span></div>
+<div class="layout">
+<section class="viewer" aria-label="Visor de la jaba">
+<div class="toolbar">
+<div class="views" role="group" aria-label="Vistas">
+<button class="view" data-view="perspectiva" type="button" aria-pressed="true">Perspectiva</button>
+<button class="view" data-view="cenital" type="button" aria-pressed="false">Cenital</button>
+<button class="view" data-view="lateral" type="button" aria-pressed="false">Lateral</button>
+<button class="view" data-view="frontal" type="button" aria-pressed="false">Frontal</button>
+<button class="view view-detail" data-view="detalle" type="button" aria-pressed="false">Detalle del QR</button>
+</div>
+<div class="zoom" role="group" aria-label="Acercamiento">
+<button class="btn" id="out" aria-label="Alejar" type="button">−</button><button class="btn" id="in" aria-label="Acercar" type="button">+</button>
+</div>
+</div>
+<div class="stage">
+<canvas id="scene" tabindex="0" aria-label="Gira la jaba con las flechas o arrastrando. Acerca y aleja con más y menos."></canvas>
+<span id="viewName" class="leg">Perspectiva</span><span class="axis">Cuadrícula de 100 mm</span>
+<p id="error" class="error" hidden>El visor 3D no está disponible en este navegador. Puedes descargar el modelo GLB.</p>
+</div>
+<div class="caption"><span id="caption">Gira la jaba o abre Detalle del QR para ver el grabado y el código integrado.</span><span>ID de ejemplo <strong>J-024</strong></span></div>
+</section>
+<aside class="panel" aria-labelledby="details">
+<h2 id="details">Detalles de diseño</h2>
+<dl>
+<div><dt>Largo × ancho × alto</dt><dd>600 × 400 × 210 mm</dd></div>
+<div><dt>Configuración</dt><dd>Jaba abierta, con asas laterales</dd></div>
+<div><dt>Material previsto</dt><dd>Polietileno de alta densidad</dd></div>
+</dl>
+<div class="qrinfo"><h3 class="marker">QR integrado al plástico</h3><p>La película con el QR negro sobre fondo blanco se fusiona a la jaba durante el moldeo por inyección (IML). El código queda al ras del panel, protegido por los nervios.</p></div>
+<div class="qrinfo"><h3 class="marker">Número grabado</h3><p>El ID J-024 queda en bajo relieve en el plástico. El QR frontal ofrece otra forma de leer el mismo ID.</p></div>
+<section class="care" aria-labelledby="care"><h3 id="care">Si falla la lectura</h3><p>Limpia y reintenta. Si el QR lateral sufre daño permanente, identifica la jaba con el QR frontal o el número grabado.</p></section>
+<p class="note">Propuesta conceptual. La lectura tras el lavado y el roce del apilado debe validarse con una muestra física.</p>
+</aside>
+</div>
+</main>
+</div>
+<script id="geometry">
+const QR=["111111100101101111111","100000100111001000001","101110100010001011101","101110100111101011101","101110101011101011101","100000100000001000001","111111101010101111111","000000001001000000000","001100111101011010000","010010001001000100100","101110110000100111001","000001000110011000010","001110111010100010101","000000001010111100010","111111101011010010011","100000100100010000101","101110100010010001101","101110101101111010010","101110101101000010100","100000100100101011000","111111100001100100010"];
+
+"use strict";
+const stripe = [0.12,0.59,0.33];
+const plastic = [0.15,0.68,0.38];
+const dark = [0.11,0.49,0.28];
+const plaque = [0.97,0.98,0.96];
+const ink = [0.025,0.035,0.025];
+const reliefShade = [0.07,0.31,0.17];
+const crateId = "J-024";
+const sideFilm = 298.45, frontFilm = 199.1;
+const engraving = {x:299.6, depth:1.5, top:183.5, right:150, cell:2.5};
+const engravingBottom = engraving.top-7*engraving.cell;
+const engravingLeft = engraving.right-(crateId.length*6-1)*engraving.cell;
+const model = [];
+function face(target, corners, normal, color) {
+ for(const index of [0,1,2,0,2,3]) target.push(...corners[index],...normal,...color);
+}
+function box(target, low, high, color) {
+ const [x,y,z]=low, [X,Y,Z]=high;
+ const a=[x,y,z],b=[X,y,z],c=[X,Y,z],d=[x,Y,z],e=[x,y,Z],f=[X,y,Z],g=[X,Y,Z],h=[x,Y,Z];
+ face(target,[a,d,c,b],[0,0,-1],color); face(target,[e,f,g,h],[0,0,1],color);
+ face(target,[a,e,h,d],[-1,0,0],color); face(target,[b,c,g,f],[1,0,0],color);
+ face(target,[a,b,f,e],[0,-1,0],color); face(target,[d,h,g,c],[0,1,0],color);
+}
+function part(name, color, build) {
+ const vertices=[];
+ build((low,high,tone=color)=>box(vertices,low,high,tone));
+ model.push({name, vertices});
+}
+part("Cuerpo", plastic, add=>{
+ // Floor, feet, side walls and integrated handles.
+ add([-286,0,-189],[286,8,189],dark);
+ add([-300,8,-200],[300,16,200],stripe);
+ for(const x of [-300,269.6]) for(const z of [-200,169]) add([x,16,z],[x+30,194,z+31]);
+ for(const z of [-200,191]) {
+  add([-270,16,z],[270,36,z+9]);
+  add([-270,83,z],[270,95,z+9],stripe);
+  if(z<0)add([-270,134,z],[270,146,z+9],stripe);
+  else{
+   add([-270,134,z],[-225,146,z+9],stripe);
+   add([-150,134,z],[270,146,z+9],stripe);
+  }
+  for(let x=-255;x<=255;x+=51){
+   if(z>0&&x>=-205&&x<=-150){
+    add([x-5,35,z],[x+5,95,z+9]);
+    add([x-5,154,z],[x+5,194,z+9]);
+   }else add([x-5,35,z],[x+5,194,z+9]);
+  }
+ }
+ for(const x of [-300,290.6]) {
+  add([x,16,-170],[x+9,36,170]);
+  add([x,85,-170],[x+9,96,170],stripe);
+  if(x<0)add([x,148,-170],[x+9,160,170]);
+  else{
+   add([x,148,-170],[x+9,160,38]);
+   add([x,148,117],[x+9,160,170]);
+  }
+  for(let z=-150; z<=150; z+=50){
+   if(x>0&&(z===50||z===100)){
+    add([x,35,z-5],[x+9,94,z+5]);
+    add([x,154,z-5],[x+9,158,z+5]);
+   }else add([x,35,z-5],[x+9,156,z+5]);
+  }
+  add([x,157,-170],[x+9,194,-65]);
+  if(x<0)add([x,157,65],[x+9,194,170]);
+  else{
+   // Leave the serial's recessed cells in the same molded rail as the body.
+   add([x,157,65],[engraving.x,engravingBottom,170]);
+   add([x,engraving.top,65],[engraving.x,194,170]);
+   add([x,engravingBottom,65],[engraving.x,engraving.top,engravingLeft]);
+   add([x,engravingBottom,engraving.right],[engraving.x,engraving.top,170]);
+  }
+ }
+ add([-300,193,-200],[300,210,-178],stripe);
+ add([-300,193,178],[300,210,200],stripe);
+ add([-300,193,-178],[-278,210,178],stripe);
+ add([277.6,193,-178],[300,210,178],stripe);
+ for (const z of [-145,-72,0,72,145]) add([-265,16,z-1.5],[266,18,z+1.5],dark);
+ // The white in-mold film follows the face of each recessed pad.
+ add([290.6,94,38],[sideFilm,159,117],stripe);
+ add([-225,87,191],[-150,158,frontFilm],stripe);
+});
+const qrGroups=[
+ {name:`QR integrado en molde lateral ${crateId}`,vertices:[]},
+ {name:`QR integrado en molde frontal ${crateId}`,vertices:[]}
+];
+function frontPrint(v,u0,v0,u1,v1,z=frontFilm+.12,color=ink) {
+ face(v,[[-215+u0,148-v0,z],[-215+u0,148-v1,z],[-215+u1,148-v1,z],[-215+u1,148-v0,z]],[0,0,1],color);
+}
+function sidePrint(v,u0,v0,u1,v1,x=sideFilm+.12,color=ink) {
+ face(v,[[x,151-v0,110-u0],[x,151-v1,110-u0],[x,151-v1,110-u1],[x,151-v0,110-u1]],[1,0,0],color);
+}
+function markQR(draw, out, x, y, cell) {
+ QR.forEach((row, j)=>{
+  for(let i=0;i<row.length;i++) if(row[i]==="1")draw(out,x+i*cell,y+j*cell,x+(i+1)*cell,y+(j+1)*cell);
+ });
+}
+// Keep close parallel faces to distinguish background and lettering in the viewer.
+sidePrint(qrGroups[0].vertices,-5,-1,67,56,sideFilm+.06,plaque);
+frontPrint(qrGroups[1].vertices,-6,-5,60,52,frontFilm+.06,plaque);
+markQR(sidePrint,qrGroups[0].vertices,7,7,1.81);
+markQR(frontPrint,qrGroups[1].vertices,2,3,1.92);
+const glyphs = {
+ J:["00111","00010","00010","00010","00010","10010","01100"],
+ "-":["00000","00000","00000","11111","00000","00000","00000"],
+ 0:["01110","10001","10011","10101","11001","10001","01110"],
+ 2:["01110","10001","00001","00110","01000","10000","11111"],
+ 4:["00010","00110","01010","10010","11111","00010","00010"]
+};
+model.push(...qrGroups);
+part(`Grabado en bajo relieve ${crateId}`,plastic,add=>{
+ for(let row=0;row<7;row++){
+  const bits=Array.from(crateId,ch=>glyphs[ch][row]).join("0");
+  for(const [column,bit] of Array.from(bits).entries()){
+   const y=engraving.top-row*engraving.cell,z=engraving.right-column*engraving.cell;
+   const isRecess=bit==="1";
+   const surface=isRecess?engraving.x-engraving.depth:engraving.x;
+   add([290.6,y-engraving.cell,z-engraving.cell],[surface,y,z],isRecess?reliefShade:plastic);
+  }
+ }
+});
+function glbBytes() {
+ // glTF coordinates are expressed in metres via the root transform.
+ const parts=model.map(({name,vertices})=>({name,data:new Float32Array(vertices)}));
+ let bytes=0;
+ const asset={asset:{version:"2.0",generator:"Pickadeli | Diseño conceptual"},scene:0,scenes:[{nodes:[0]}],
+  nodes:[{name:"Jaba 600 × 400 × 210 mm",scale:[0.001,0.001,0.001],children:parts.map((_,i)=>i+1)}],
+  meshes:[],accessors:[],bufferViews:[],buffers:[{byteLength:0}],
+  materials:[{name:"Plástico, grabado y QR integrado",pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:0.85},doubleSided:true}]};
+ for(const [i,{name,data}] of parts.entries()){
+  const count=data.length/9,min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(let j=0;j<data.length;j+=9)for(let k=0;k<3;k++){min[k]=Math.min(min[k],data[j+k]);max[k]=Math.max(max[k],data[j+k])}
+  asset.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:data.byteLength,byteStride:36,target:34962});
+  const pos=asset.accessors.length;
+  asset.accessors.push({bufferView:i,byteOffset:0,componentType:5126,count,type:"VEC3",min,max},
+   {bufferView:i,byteOffset:12,componentType:5126,count,type:"VEC3"},
+   {bufferView:i,byteOffset:24,componentType:5126,count,type:"VEC3"});
+  asset.nodes.push({mesh:i,name});
+  asset.meshes.push({name,primitives:[{attributes:{POSITION:pos,NORMAL:pos+1,COLOR_0:pos+2},material:0,mode:4}]});
+  bytes+=data.byteLength;
+ }
+ asset.buffers[0].byteLength=bytes;
+ const json=new TextEncoder().encode(JSON.stringify(asset)), aligned=Math.ceil(json.length/4)*4;
+ const result=new Uint8Array(28+aligned+bytes),header=new DataView(result.buffer);
+ [0x46546c67,2,result.byteLength,aligned,0x4e4f534a].forEach((value,i)=>header.setUint32(i*4,value,true));
+ result.fill(32,20,20+aligned);result.set(json,20);
+ header.setUint32(20+aligned,bytes,true);header.setUint32(24+aligned,0x004e4942,true);
+ let at=28+aligned;
+ for(const {data} of parts){result.set(new Uint8Array(data.buffer),at);at+=data.byteLength}
+ return result;
+}
+
+
+</script>
+<script id="viewer">
+
+"use strict";
+const canvas=document.querySelector("#scene"), error=document.querySelector("#error");
+document.querySelector("#export").addEventListener("click",()=>{
+ const url=URL.createObjectURL(new Blob([glbBytes()],{type:"model/gltf-binary"}));
+ const link=Object.assign(document.createElement("a"),{href:url,download:"Pickadeli-jaba-J024.glb"});
+ document.body.append(link);
+ link.click();
+ link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+const gl=canvas.getContext("webgl",{alpha:true,antialias:true});
+if(!gl){
+ error.hidden=false;
+ for(const btn of document.querySelectorAll("[data-view],#in,#out"))btn.disabled=true;
+}else{
+ const vertex=`
+  attribute vec3 position, normal, color;
+  uniform vec3 eye, right, up, back;
+  uniform vec2 lens;
+  varying vec3 shade;
+  void main() {
+   vec3 delta=position-eye;
+   float d=-dot(delta,back);
+   gl_Position=vec4(lens.x*dot(delta,right),lens.y*dot(delta,up),1.0067*d-40.134,d);
+   float diffuse=max(0.,dot(normal,normalize(vec3(.36,1.,.7))));
+   float light=length(normal)<.1?1.:.67+.32*diffuse;
+   shade=color*light;
+  }`;
+ const fragment=`precision mediump float;
+ varying vec3 shade;
+ void main(){gl_FragColor=vec4(shade,1.);}`;
+ function shader(kind,source){
+  const value=gl.createShader(kind);
+  gl.shaderSource(value,source);
+  gl.compileShader(value);
+  if(!gl.getShaderParameter(value,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(value));
+  return value;
+ }
+ const program=gl.createProgram();
+ gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));
+ gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ const uniforms=Object.fromEntries(["eye","right","up","back","lens"].map(key=>[key,gl.getUniformLocation(program,key)]));
+ const fields=["position","normal","color"].map(n=>gl.getAttribLocation(program,n));
+ const grid=[];
+ for(let t=-800;t<=800;t+=100){
+  const gridTone=t===0?[.65,.74,.68]:[.81,.87,.82];
+  for(const coords of [[t,-1,-800],[t,-1,800],[-800,-1,t],[800,-1,t]])grid.push(...coords,0,0,0,...gridTone);
+ }
+ function makeBuffer(values){
+  const handle=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,handle);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STATIC_DRAW);
+  return {handle,size:values.length/9};
+ }
+ const mesh=makeBuffer(model.flatMap(p=>p.vertices));
+ const floor=makeBuffer(grid);
+ function draw(buffer,type){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer.handle);
+  fields.forEach((attribute,i)=>{
+   gl.enableVertexAttribArray(attribute);
+   gl.vertexAttribPointer(attribute,3,gl.FLOAT,false,36,i*12);
+  });
+  gl.drawArrays(type,0,buffer.size);
+ }
+ const detailFocus=[299,138,100];
+ const presets={
+  perspectiva:{name:"Perspectiva",yaw:.75,pitch:.62,dist:1080,help:"Gira la jaba o abre Detalle del QR para ver el grabado y el código integrado."},
+  cenital:{name:"Cenital",yaw:0,pitch:1.568,dist:970,focus:[0,77,0],help:"Vista de conteo. El borde queda libre en todo el perímetro."},
+  lateral:{name:"Lateral",yaw:Math.PI/2,pitch:.045,dist:910,help:"La cámara lateral lee el QR. El número J-024 está grabado en el plástico."},
+  frontal:{name:"Frontal",yaw:0,pitch:.045,dist:1040,help:"El lector manual puede usar el QR frontal de respaldo."},
+  detalle:{name:"Detalle del QR",yaw:1.49,pitch:.065,dist:190,focus:detailFocus,help:"Número grabado arriba. Debajo, la película con el QR queda fusionada al lateral de la jaba."}
+ };
+ const viewName=document.querySelector("#viewName"), caption=document.querySelector("#caption"), scale=document.querySelector(".axis");
+ const selectors=[...document.querySelectorAll("[data-view]")];
+ let yaw,pitch,distance,target,pointer;
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ function render(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!(w&&h))return;
+  const ratio=Math.min(window.devicePixelRatio||1,2);
+  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
+   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+  }
+  const aspect=w/h,f=2.8;
+  const c=Math.cos(yaw),s=Math.sin(yaw),r=Math.cos(pitch),p=Math.sin(pitch);
+  const back=[s*r,p,c*r],right=[c,0,-s],up=[-s*p,r,-c*p];
+  const radius=distance*Math.max(1,1.28/aspect),eye=back.map((v,i)=>target[i]+v*radius);
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.uniform3fv(uniforms.eye,eye);
+  gl.uniform3fv(uniforms.right,right);
+  gl.uniform3fv(uniforms.up,up);
+  gl.uniform3fv(uniforms.back,back);
+  gl.uniform2f(uniforms.lens,f/aspect,f);
+  if(target!==detailFocus)draw(floor,gl.LINES);
+  draw(mesh,gl.TRIANGLES);
+ }
+ function select(key){
+  const preset=presets[key];
+  viewName.textContent=preset?.name||"Vista libre";
+  selectors.forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.view===key)));
+  if(preset){
+   ({yaw,pitch,dist:distance}=preset);
+   target=preset.focus||[0,95,0];
+  }
+  const detail=target===detailFocus;
+  scale.hidden=detail;
+  caption.textContent=preset?.help||(detail?presets.detalle.help:presets.perspectiva.help);
+  render();
+ }
+ function zoom(factor){
+  const detail=target===detailFocus;
+  distance=clamp(distance*factor,detail?135:625,detail?580:1900);
+  render();
+ }
+ for(const btn of selectors)btn.addEventListener("click",()=>select(btn.dataset.view));
+ document.querySelector("#in").addEventListener("click",()=>zoom(.84));
+ document.querySelector("#out").addEventListener("click",()=>zoom(1.19));
+ canvas.addEventListener("pointerdown",e=>{
+  if(e.button!==0||pointer)return;
+  pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+  canvas.setPointerCapture(e.pointerId);
+ });
+ canvas.addEventListener("pointermove",e=>{
+  if(pointer?.id!==e.pointerId)return;
+  yaw+=(pointer.x-e.clientX)*.009;
+  pitch=clamp(pitch+(e.clientY-pointer.y)*.009,.035,1.568);
+  pointer.x=e.clientX;pointer.y=e.clientY;
+  select(null);
+ });
+ canvas.addEventListener("lostpointercapture",()=>{pointer=null});
+ canvas.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY<0?.9:1.11)},{passive:false});
+ canvas.addEventListener("keydown",e=>{
+  const axis={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];
+  if(!axis&&!["-","+","="].includes(e.key))return;
+  e.preventDefault();
+  if(axis){yaw+=axis[0];pitch=clamp(pitch+axis[1],.035,1.568);select(null)}
+  else zoom(e.key==="-"?1.19:.84);
+ });
+ new ResizeObserver(render).observe(canvas);
+ select("perspectiva");
+}
+
+
+</script>
+</body>
+</html>
+
